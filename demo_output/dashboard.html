@@ -38,6 +38,37 @@
     </nav>
     <details class="param-group" open>
       <summary>01 · Fonte dos dados</summary>
+      <div class="asset-picker" role="group" aria-label="Escolher instrumento do mercado">
+        <label for="assetMarket">Mercado</label>
+        <select id="assetMarket" aria-label="Mercado financeiro">
+          <option value="b3">B3 · Bolsa brasileira</option>
+          <option value="forex">Forex · Pares de moedas</option>
+        </select>
+        <label for="assetSymbol">Ativo — pesquise ou escolha no combobox</label>
+        <input id="assetSymbol" list="assetChoices" type="text" value="PETR4"
+          autocomplete="off" spellcheck="false" maxlength="16"
+          role="combobox" aria-autocomplete="list" aria-controls="assetChoices"
+          aria-label="Código do ativo ou par de moedas"/>
+        <datalist id="assetChoices">
+          <option value="PETR4"></option><option value="VALE3"></option>
+          <option value="ITUB4"></option><option value="BOVA11"></option>
+        </datalist>
+        <div id="forexPairRow" class="paired" hidden>
+          <label>Moeda base<select id="fxBase" aria-label="Moeda base"></select></label>
+          <label>Moeda cotada<select id="fxQuote" aria-label="Moeda de cotação"></select></label>
+        </div>
+        <label for="assetRange">Histórico diário</label>
+        <select id="assetRange" aria-label="Período de candles históricos">
+          <option value="3mo">3 meses</option><option value="6mo">6 meses</option>
+          <option value="1y">1 ano</option><option value="2y" selected>2 anos</option>
+          <option value="5y">5 anos</option><option value="max">Máximo disponível</option>
+        </select>
+        <button id="assetLoad" class="btn btn-primary full" type="button">Carregar ativo e ler trendlines</button>
+        <p id="assetStatus" class="group-note" role="status" aria-live="polite">
+          Selecione uma ação, ETF, FII ou BDR da B3, ou um par Forex.
+        </p>
+        <p class="group-note">As opções vêm do catálogo B3. Para Forex, combine moedas ou digite qualquer par de seis letras; a disponibilidade depende da fonte. Cotações históricas, não tempo real. No Forex não há volume negociado centralizado.</p>
+      </div>
       <p class="group-note">A base embarcada é <strong>sintética</strong>. Importe candles e vínculos de respostas reais para o estudo empírico.</p>
       <a class="file-btn" href="https://github.com/TheTRIBE-HighTECH/elliot_waves/actions/workflows/temporal-graph.yml" target="_blank" rel="noopener">Obter BTC real + grafo HN + previsões neurais ↗</a>
       <p class="group-note">Na execução aprovada, baixe o artefato temporal-graph-results e importe, nesta ordem: BTCUSDT_1h.csv, hn_nodes.csv, inference_paired_clocks.csv e comparison.json. Os arquivos de execução expiram após 30 dias.</p>
