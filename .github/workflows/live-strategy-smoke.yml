@@ -1,0 +1,57 @@
+name: Live published single-strategy dashboard QA
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/live-strategy-smoke.yml'
+      - 'demo_output/dashboard*'
+      - 'demo_output/strategy*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify production SPA after Vercel deployment
+        shell: bash
+        run: |
+          set -eu
+          CHROME=$(command -v google-chrome || command -v chromium)
+          URL='https://elliot-waves-six.vercel.app/?market=b3&asset=PETR4&view=strategy'
+          for i in $(seq 1 10); do
+            timeout 55 "$CHROME" --headless=new --no-sandbox \
+              --disable-gpu --disable-dev-shm-usage --virtual-time-budget=16000 \
+              --dump-dom "$URL" >/tmp/live-finance-dom.html \
+              2>/tmp/live-finance-chrome.log || true
+            if python3 - <<'PY'
+          import html,pathlib,re,sys
+          doc=pathlib.Path('/tmp/live-finance-dom.html').read_text()
+          def val(id):
+             m=re.search(r'id="'+id+r'"[^>]*>([^<]*)',doc)
+             return html.unescape(m.group(1).strip()) if m else ''
+          kpis=re.findall(r'<strong class="kpi-number">([^<]+)</strong>',doc)
+          print("PROD asset:",val('assetStatus'))
+          print("PROD mode:",val('activeAnalysisLabel'))
+          print("PROD interval:",val('strategyPeriodBadge'))
+          print("PROD KPIs:",kpis)
+          print("PROD chart:",bool(re.search(r'id="strategyEquityChart"[^>]*>.*?<path',doc,re.S)))
+          assert 'PETR4' in val('assetStatus')
+          assert len(kpis)==10 and all(x.strip() not in ('','—') for x in kpis[:4])
+          assert 'Estratégias' in val('activeAnalysisLabel')
+          assert 'id="loadPetr4Real"' not in doc
+          assert 'data-help="return"' in doc and 'data-help="drawdown"' in doc
+          assert 'class="legend-benchmark"' not in doc
+          assert re.search(r'id="strategyEquityChart"[^>]*>.*?<path',doc,re.S)
+          PY
+            then
+              echo 'Published strategy backtest has 10 dynamic financial KPIs, chart, KPI help, no duplicate PETR4 loader, and no involuntary comparison.'
+              exit 0
+            fi
+            sleep 4
+          done
+          echo 'Production strategy failed 10 live Chrome validation attempts'
+          sed -n '1,30p' /tmp/live-finance-chrome.log
+          exit 1
