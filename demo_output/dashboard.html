@@ -174,6 +174,7 @@
     </div>
     <section class="section" id="sec-market">
       <div class="section-head"><div><div class="eyebrow">01 / TIME REPARAMETERIZATION</div><h3>Preço e relógio informacional</h3><p>Mesma série de preços; somente a abscissa é deformada pelo relógio.</p></div><span class="tag" id="marketCount">—</span></div>
+      <p class="group-note"><a href="#sec-trendlines">Ver gráfico ampliado de suportes e resistências de PETR4</a></p>
       <div class="chart-grid">
         <article class="panel chart-panel"><div class="panel-heading"><div><h4>Tempo cronológico</h4><p>Preço · extremos confirmados</p></div><span class="chart-key"><i class="line-cyan"></i> Observado</span></div><svg id="calendarChart" role="img" aria-label="Preço no tempo cronológico" viewBox="0 0 600 240" preserveAspectRatio="none"></svg></article>
         <article class="panel chart-panel"><div class="panel-heading"><div><h4>Tempo informacional τ(t)</h4><p>Mesmos fechamentos, distorção temporal</p></div><span class="chart-key"><i class="line-amber"></i> Deformado</span></div><svg id="informationChart" role="img" aria-label="Preço no tempo informacional" viewBox="0 0 600 240" preserveAspectRatio="none"></svg></article>
@@ -191,6 +192,14 @@
           <p>Suportes, resistências, toques e rompimentos a partir do OHLCV. Pivôs confirmados, sem projeção retroativa.</p>
         </div><span class="tag" id="trendlineStatus">AGUARDANDO PREÇOS</span>
       </div>
+      <article class="panel chart-panel trendline-focus-panel">
+        <div class="panel-heading">
+          <div><h4>Trendlines de PETR4 — últimas 90 sessões</h4><p>Linhas ativas projetadas de pivôs confirmados; ampliação do trecho recente.</p></div>
+          <span class="chart-key"><i class="line-cyan"></i> Preço · <span class="positive">Suporte</span> · <span class="negative">Resistência</span></span>
+        </div>
+        <svg id="trendlineFocusChart" role="img" aria-label="Gráfico ampliado com linhas visíveis de suporte e resistência" viewBox="0 0 960 320" preserveAspectRatio="none"></svg>
+        <div class="group-note" id="trendlineFocusCaption">Carregando linhas confirmadas…</div>
+      </article>
       <div class="chart-grid graph-grid">
         <article class="panel">
           <div class="panel-heading"><div><h4>Leitura do candle selecionado</h4>

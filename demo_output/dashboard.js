@@ -595,6 +595,11 @@ function setup(){
       state.nodes=[];state.predictions=null;state.annotations=[];state.neuralResults=null;
       $('clockSource').value='volume';refreshSources();renderAll();
       notify(bars.length+' pregões reais de PETR4 carregados. O modelo de trendlines é apenas experimental.');
+      // The previous entry URL left the trendline reader below the fold.
+      // Bring the actual overlays into view after real PETR4 candles render.
+      document.getElementById('sec-trendlines')?.scrollIntoView({
+        behavior:'auto',block:'start'
+      });
     }catch(err){errorMessage(err);}
   });
   $('loadDemo').addEventListener('click',loadDemo);

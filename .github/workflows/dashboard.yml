@@ -99,4 +99,9 @@ jobs:
           assert "linhas" in tagtext("trendlineStatus")
           assert "PETR4" in tagtext("trendlineModelStatus")
           assert "Sem eventos" not in tagtext("trendlineStatus")
+          focus=re.search(r'<svg id="trendlineFocusChart"[^>]*>(.*?)</svg>',doc,re.S)
+          assert focus, "focused chart absent"
+          plotted=re.findall(r'data-trendline="(?:support|resistance)"',focus.group(1))
+          print("Trendlines actually drawn:",len(plotted))
+          assert len(plotted)>=2, "two detected lines must be visible as SVG elements"
           PY

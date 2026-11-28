@@ -113,6 +113,79 @@ function annotateChart(svg,g,axis,line,end,start){
 function lineValueAt(line,i){
  return Math.exp(line.logIntercept+line.slope*i);
 }
+
+function renderFocusedPriceAndLines(bars,reader,active,end){
+ const svg=$('trendlineFocusChart');
+ if(!svg)return 0;
+ svg.replaceChildren();
+ const W=960,H=320,left=62,right=90,top=25,bottom=48;
+ const begin=Math.max(0,end-90),last=end-1;
+ if(last-begin<10)return 0;
+ const chosen=bars.slice(begin,end);
+ const projections=[];
+ // Each line starts at the confirmation of the second pivot; the
+ // displayed extension never pretends it existed before confirmation.
+ for(const line of active){
+  const start=Math.max(begin,line.b.confirmed);
+  if(start>=last)continue;
+  projections.push({line,start,finish:last,
+   first:lineValueAt(line,start),final:lineValueAt(line,last)});
+ }
+ const allPrices=chosen.flatMap(b=>[b.high,b.low]);
+ for(const l of projections)allPrices.push(l.first,l.final);
+ const low=Math.min(...allPrices),high=Math.max(...allPrices);
+ const margin=Math.max(.01,(high-low)*.08),lo=low-margin,hi=high+margin;
+ const X=k=>left+(k-begin)/(last-begin)*(W-left-right);
+ const Y=p=>top+(hi-p)/(hi-lo)*(H-top-bottom);
+ for(let t=0;t<=4;t++){
+  const price=hi-(hi-lo)*t/4,y=Y(price);
+  svg.append(el('line',{x1:left,x2:W-right,y1:y,y2:y,
+   stroke:'#2e465d','stroke-width':1,opacity:.65}));
+  svg.append(el('text',{x:left-8,y:y+4,fill:'#9db0c5',
+    'text-anchor':'end','font-size':'15'},human(price,2)));
+ }
+ let d='';
+ for(let k=begin;k<=last;k++){
+  const x=X(k),y=Y(bars[k].close);
+  d+=(k===begin?'M':'L')+x.toFixed(2)+' '+y.toFixed(2)+' ';
+ }
+ svg.append(el('path',{d,stroke:'#62c7ec',fill:'none',
+  'stroke-width':2.25,'stroke-linecap':'round','stroke-linejoin':'round',
+  'data-price-line':'true'}));
+ let linesDrawn=0;
+ for(const projected of projections){
+  const {line,start,finish,first,final}=projected;
+  const color=line.side==='support'?'#4af0b9':'#ff7e89';
+  const node=el('line',{x1:X(start),y1:Y(first),x2:X(finish),y2:Y(final),
+   stroke:color,'stroke-width':3.5,'stroke-linecap':'round',
+   'stroke-dasharray':'11 5','data-trendline':line.side});
+  node.append(el('title',{},
+   (line.side==='support'?'Suporte':'Resistência')+
+   ' · '+line.touches+' toques · preço projetado '+human(final,2)));
+  svg.append(node);
+  const label=el('text',{x:W-right+7,y:Y(final)+4,fill:color,
+   'font-size':14,'font-weight':700},(line.side==='support'?'S':'R')+' '+human(final,2));
+  svg.append(label);
+  for(const pivot of [line.a,line.b]){
+   if(pivot.at>=begin&&pivot.at<end){
+    svg.append(el('circle',{cx:X(pivot.at),cy:Y(pivot.price),r:5,
+      fill:color,stroke:'#07101e','stroke-width':2}));
+   }
+  }
+  linesDrawn++;
+ }
+ svg.append(el('text',{x:left,y:H-14,fill:'#9db0c5',
+  'font-size':14},date(bars[begin].t)));
+ svg.append(el('text',{x:W-right,y:H-14,fill:'#9db0c5',
+  'text-anchor':'end','font-size':14},date(bars[last].t)));
+ const caption=linesDrawn?
+  linesDrawn+' trendlines confirmadas e visíveis neste gráfico. '+
+  'Verde = suporte; vermelho = resistência. Pivôs não são conhecidos antes da confirmação.':
+  'Nenhuma trendline ativa e válida no último candle para esses filtros. '+
+  'Amplie a janela ou ajuste a sensibilidade.';
+ status('trendlineFocusCaption',caption);
+ return linesDrawn;
+}
 function addElementRow(wrapper,label,value){
  const row=document.createElement('div');row.className='graph-measure';
  const s=document.createElement('span');s.textContent=label;
@@ -140,10 +213,11 @@ export function renderTrendlineUI(ctx){
  try{reader=createTrendlineReader(bars,params());}
  catch(err){status('trendlineStatus',err.message);return;}
  const current=reader.at(end-1);
+ const linesDrawn=renderFocusedPriceAndLines(bars,reader,current.lines,end);
  const previous=reader.scan(Math.max(40,end-85),end);
  const events=previous.slice(-12).reverse();
  const seen=new Set();
- status('trendlineStatus',current.lines.length+' linhas · '+
+ status('trendlineStatus',linesDrawn+' linhas visíveis · '+
    reader.pivots.filter(p=>p.confirmed<end).length+
    ' pivôs confirmados · '+previous.length+' eventos recentes');
  for(const line of current.lines){
