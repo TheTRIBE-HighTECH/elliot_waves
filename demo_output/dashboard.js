@@ -483,6 +483,15 @@ function setAnalysisMode(mode){
     research:'Relógios, grafo e inteligência neural'
   };
   setText('activeAnalysisLabel',copy[requested]);
+  const titles={
+    strategy:['Seu ativo. Sua estratégia.','Backtest financeiro de um algoritmo por vez.'],
+    trendlines:['Seu ativo. Suas trendlines.','Suporte, resistência e rompimentos sem repintura.'],
+    research:['Laboratório de pesquisa.','Relógios informacionais, grafos e inteligência neural.']
+  };
+  const heading=document.querySelector('.workspace-selector-copy h2');
+  const subtitle=document.querySelector('.workspace-selector-copy p');
+  if(heading)heading.textContent=titles[requested][0];
+  if(subtitle)subtitle.textContent=titles[requested][1];
   const modeTip=$('modeBadge');
   if(modeTip)modeTip.textContent=requested==='strategy'?'BACKTEST INDIVIDUAL':
     requested==='trendlines'?'LEITURA GEOMÉTRICA':'PESQUISA AVANÇADA';
