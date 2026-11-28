@@ -147,3 +147,19 @@ test('Fixed PETR4 benchmark is sourced, with three models and a Buy & Hold contr
   const html=readFileSync(new URL('../demo_output/dashboard.html',import.meta.url),'utf8');
   assert.match(html,/id="loadPetr4Report"/);
 });
+
+test('Trendline panel and PETR4 real demo files are published',()=>{
+  const html=readFileSync(new URL('../demo_output/dashboard.html',import.meta.url),'utf8');
+  for(const id of ['loadPetr4Real','trendlineModelFile','trendlineResults',
+    'trendlineStatus','trendlineEventRows','trendLeft','trendRight',
+    'trendTouch','trendBreak','showTrendlines']){
+    assert.match(html,new RegExp('id="'+id+'"'));
+  }
+  const data=readFileSync(new URL('../demo_output/petr4_unadjusted_2023_2026.csv',import.meta.url),'utf8');
+  const bars=normalizeBars(parseCSV(data));
+  assert.equal(bars.length,844);
+  assert(bars.every(x=>x.hasOpen));
+  const model=JSON.parse(readFileSync(new URL('../demo_output/trendline_petr4_model.json',import.meta.url),'utf8'));
+  assert.equal(model.asset,'PETR4');
+  assert(model.test_metrics.auc<.6);
+});
