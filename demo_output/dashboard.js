@@ -598,7 +598,7 @@ function setup(){
       // The previous entry URL left the trendline reader below the fold.
       // Bring the actual overlays into view after real PETR4 candles render.
       document.getElementById('sec-trendlines')?.scrollIntoView({
-        behavior:'instant',block:'start'
+        behavior:'auto',block:'start'
       });
     }catch(err){errorMessage(err);}
   });
