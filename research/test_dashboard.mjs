@@ -163,3 +163,12 @@ test('Trendline panel and PETR4 real demo files are published',()=>{
   assert.equal(model.asset,'PETR4');
   assert(model.test_metrics.auc<.6);
 });
+
+test('PETR4 trendline screen contains an explicit chart instead of relying only on offscreen overlay',()=>{
+ const html=readFileSync(new URL('../demo_output/dashboard.html',import.meta.url),'utf8');
+ const code=readFileSync(new URL('../demo_output/trendline-ui.mjs',import.meta.url),'utf8');
+ assert.match(html,/id="trendlineFocusChart"/);
+ assert.match(html,/href="#sec-trendlines"/);
+ assert.match(code,/data-trendline/);
+ assert.match(code,/function renderFocusedPriceAndLines/);
+});
