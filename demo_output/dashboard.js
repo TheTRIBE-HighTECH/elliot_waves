@@ -589,6 +589,12 @@ function schemaExample(){
   downloadFile('formato_inferencia_neural_EXEMPLO_NAO_REAL.csv',text,'text/csv;charset=utf-8');
 }
 function setup(){
+  const queryMode=new URLSearchParams(window.location.search).get('view');
+  const fragment=window.location.hash;
+  const mode=queryMode==='research'||fragment==='#sec-graph'?'research':
+    queryMode==='trendlines'||fragment==='#sec-trendlines'?'trendlines':'strategy';
+  $('analysisMode').value=mode;
+  setAnalysisMode(mode);
   initTrendlineUI({onChange:renderAll});
   initStrategyPanel({getContext:()=>state});
   $('analysisMode').addEventListener('change',()=>{
