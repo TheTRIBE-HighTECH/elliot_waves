@@ -5,3 +5,23 @@
 #trendlineFocusCaption{margin-top:8px}
 #sec-trendlines{scroll-margin-top:80px}
 @media(max-width:750px){#trendlineFocusChart{height:270px;min-height:270px}#sec-trendlines{scroll-margin-top:16px}}
+
+/* Searchable symbol selector: B3 listings and freely combined Forex pairs */
+.asset-picker{display:flex;flex-direction:column;gap:8px;padding:12px 10px;
+ border:1px solid var(--stroke2,#344a60);border-radius:10px;
+ background:rgba(12,30,46,.35);margin-bottom:14px}
+.asset-picker>label{font-size:12px;font-weight:650;color:var(--text,#e4eaf1)}
+.asset-picker>select,.asset-picker>input,
+.asset-picker .paired select{width:100%;min-width:0;padding:10px;
+ color:var(--text,#e4eaf1);background:#101f30;border:1px solid #365069;
+ border-radius:7px;font:inherit;font-size:13px}
+.asset-picker>input{text-transform:uppercase;font-family:ui-monospace,monospace;letter-spacing:.035em}
+.asset-picker .paired{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.asset-picker .paired label{min-width:0;font-size:11px}
+.asset-picker .paired select{margin-top:5px}
+.asset-picker [hidden],[hidden]#forexPairRow{display:none!important}
+#assetStatus{padding:5px 2px;overflow-wrap:anywhere}
+#assetStatus[data-state="error"]{color:#ff8b97}
+#assetStatus[data-state="success"]{color:#6cdbb4}
+#assetStatus[data-state="warning"]{color:#eabb6c}
+#assetLoad:disabled{opacity:.55;cursor:progress}

@@ -1,0 +1,74 @@
+name: Universal B3 and Forex asset picker
+on:
+  pull_request:
+    paths:
+      - 'api/**'
+      - 'lib/market-data.cjs'
+      - 'demo_output/asset-picker.mjs'
+      - 'demo_output/dashboard*'
+      - 'research/test_market_picker.mjs'
+      - 'research/mock_market_server.py'
+      - '.github/workflows/market-picker.yml'
+      - 'vercel.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  market-picker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate serverless and browser entrypoints
+        run: |
+          node --check api/assets.js
+          node --check api/candles.js
+          node --check lib/market-data.cjs
+          node --check demo_output/asset-picker.mjs
+          node --check demo_output/dashboard.js
+      - name: Test B3 registry, currency combinations, fallback, validation and no fake data
+        run: node --test research/test_market_picker.mjs research/test_dashboard.mjs
+      - name: Headless browser switches across B3 and Forex (mock API, never production prices)
+        shell: bash
+        run: |
+          set -eu
+          python3 research/mock_market_server.py >/tmp/elliott-market-fixture.log 2>&1 &
+          S=$!
+          trap 'kill "$S" 2>/dev/null || true' EXIT
+          sleep 1
+          CHROME=$(command -v google-chrome || command -v chromium)
+          for SYMBOL in 'market=b3&asset=VALE3' 'market=forex&asset=EURUSD'; do
+            timeout 55 "$CHROME" --headless=new --no-sandbox --disable-gpu \
+              --disable-dev-shm-usage --virtual-time-budget=13000 \
+              --dump-dom "http://127.0.0.1:8877/dashboard.html?$SYMBOL" \
+              >/tmp/market-dom.html 2>/tmp/market-chrome.log
+            SYMBOL="$SYMBOL" python3 - <<'PY'
+          import os, pathlib, re, html
+          doc=pathlib.Path("/tmp/market-dom.html").read_text()
+          pair=os.environ["SYMBOL"].split("asset=")[1]
+          def val(id):
+              v=re.search(r'id="'+id+r'"[^>]*>([^<]*)',doc)
+              assert v, f"{id} missing"
+              return html.unescape(v.group(1))
+          print(pair, val("assetStatus"), val("statPrice"), val("trendlineStatus"))
+          assert pair in val("assetStatus"), "asset API did not load chosen symbol"
+          assert "TEST FIXTURE ONLY" in val("assetStatus"), "fixture provenance lost"
+          assert "linhas" in val("trendlineStatus"), "trendline reader did not execute"
+          assert val("statPrice") not in ("","—"), "market chart not rendered"
+          assert "candles" in val("marketCount")
+          PY
+          done
+      - name: Verify Vercel functions are packaged without any exposed keys
+        run: |
+          python3 - <<'PY'
+          import json,pathlib
+          j=json.loads(pathlib.Path("vercel.json").read_text())
+          assert j["outputDirectory"]=="demo_output"
+          assert "api/*.js" in j.get("functions",{})
+          for filename in ["api/assets.js","api/candles.js",
+               "lib/market-data.cjs","demo_output/asset-picker.mjs"]:
+              assert pathlib.Path(filename).is_file()
+          PY

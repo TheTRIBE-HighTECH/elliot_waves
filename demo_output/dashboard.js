@@ -1,3 +1,4 @@
+import {initAssetPicker} from './asset-picker.mjs';
 import {initTrendlineUI,renderTrendlineUI} from './trendline-ui.mjs';
 import {PHI,FIB,parseCSV,normalizeBars,normalizeGraph,graphSeries,makeClock,
   causalPivots,fibRatios,estimateHurst,normalizePredictions,evaluateBacktest,
@@ -181,7 +182,8 @@ async function loadDemo(){
     rows=makeSynthetic();state.source='série gerada localmente · sintética';
   }
   state.bars=normalizeBars(rows);state.nodes=[];state.graph=null;
-  state.synthetic=true;state.predictions=null;state.annotations=[];state.neuralResults=null;
+  state.asset='BTCUSDT';state.synthetic=true;state.predictions=null;
+  state.report=null;state.annotations=[];state.neuralResults=null;
   setText('datasetTag','DEMONSTRAÇÃO SINTÉTICA');setText('modeBadge','SIMULAÇÃO · NÃO É PREVISÃO');
   $('clockSource').value='volume';refreshSources();renderAll();
   notify('Demonstração sintética carregada; importe dados reais para análise empírica.');
@@ -561,6 +563,27 @@ function schemaExample(){
 }
 function setup(){
   initTrendlineUI({onChange:renderAll});
+  const assetPicker=initAssetPicker({
+    onLoaded:(data)=>{
+      const bars=normalizeBars(data.bars);
+      state.bars=bars;state.asset=data.symbol;state.synthetic=false;
+      state.source=data.symbol+' · '+data.market.toUpperCase()+
+        ' · '+data.provider+' · até '+data.lastSession+
+        ' · OHLCV histórico, sem ajuste de proventos';
+      state.nodes=[];state.graph=null;state.predictions=null;
+      state.report=null;state.neuralResults=null;state.annotations=[];
+      $('cutoff').value='100';
+      $('clockSource').value=data.volumeAvailable?'volume':'calendar';
+      refreshSources();renderBacktest();renderAll();
+      if(!data.volumeAvailable){
+        notify(data.symbol+': volume indisponível; relógio cronológico ativado.');
+      }else notify(bars.length+' candles reais de '+data.symbol+' carregados.');
+      document.getElementById('sec-trendlines')?.scrollIntoView({
+        behavior:'auto',block:'start'
+      });
+    },
+    onError:(err)=>errorMessage(err)
+  });
   loadSettings();
   for(const id of sliders)formatDisplay(id);
   for(const id of [...clockFields,...analysisFields]){
@@ -591,8 +614,10 @@ function setup(){
       if(!response.ok)throw Error('Não consegui carregar o histórico PETR4 embarcado');
       const bars=normalizeBars(parseCSV(await response.text()));
       state.bars=bars;state.synthetic=false;
-      state.asset='PETR4';state.source='PETR4 B3 · histórico público sem ajuste por proventos (jul/2023–nov/2026)';
-      state.nodes=[];state.predictions=null;state.annotations=[];state.neuralResults=null;
+      state.asset='PETR4';state.source='PETR4 B3 · histórico arquivado (jul/2023–nov/2026), não atualizado';
+      state.nodes=[];state.graph=null;state.predictions=null;state.report=null;
+      state.annotations=[];state.neuralResults=null;
+      assetPicker.setCurrent('b3','PETR4');
       $('clockSource').value='volume';refreshSources();renderAll();
       notify(bars.length+' pregões reais de PETR4 carregados. O modelo de trendlines é apenas experimental.');
       // The previous entry URL left the trendline reader below the fold.
@@ -626,10 +651,15 @@ function setup(){
   setupAnnotations();
   renderBacktest();
   fetch('/dashboard_reference.json').then(r=>r.ok?r.json():null).then(data=>{
-    if(data&&!state.report){state.report=data;renderReport();}
+    if(data&&!state.report&&state.synthetic){state.report=data;renderReport();}
   }).catch(()=>{});
-  if(new URLSearchParams(window.location.search).get('asset')==='PETR4')
-    $('loadPetr4Real').click();
-  else loadDemo();
+  const query=new URLSearchParams(window.location.search);
+  const selected=String(query.get('asset')||'').toUpperCase();
+  if(selected==='PETR4'&&query.get('market')!=='forex'){
+    $('loadPetr4Real').click(); // stable packaged offline PETR4 sample
+  }else if(selected&&((query.get('market')==='forex')||
+    /^[A-Z]{4}[0-9]{1,2}[A-Z]?$/.test(selected))){
+    $('assetLoad').click(); // discover and load any supported market instrument
+  }else loadDemo();
 }
 setup();
