@@ -4,6 +4,8 @@ on:
     paths:
       - 'demo_output/dashboard*'
       - 'research/test_dashboard.mjs'
+      - 'research/test_strategy_backtest.mjs'
+      - 'demo_output/strategy*'
       - '.github/workflows/dashboard.yml'
       - 'vercel.json'
   workflow_dispatch:
@@ -21,10 +23,12 @@ jobs:
         run: |
           node --check demo_output/dashboard-core.mjs
           node --check demo_output/dashboard.js
+          node --check demo_output/strategy-backtest.mjs
+          node --check demo_output/strategy-panel.mjs
           node --check demo_output/trendline-core.mjs
           node --check demo_output/trendline-ui.mjs
       - name: Run causal numerical and UI regression tests
-        run: node --test research/test_dashboard.mjs
+        run: node --test research/test_dashboard.mjs research/test_strategy_backtest.mjs
       - name: Verify referenced static assets and Vercel routing
         run: |
           python - <<'PY'
@@ -64,11 +68,15 @@ jobs:
               assert m, f"Missing rendered DOM #{id}"
               return m.group(1).strip()
           print("Market:",get("marketCount"))
-          print("Price:",get("statPrice"))
-          print("Clock:",get("statSpeed"))
+          print("Mode:",get("activeAnalysisLabel"))
+          print("Strategy:",get("strategyPeriodBadge"))
           assert "candles" in get("marketCount")
-          assert get("statPrice") not in ("","—")
-          assert get("statSpeed") not in ("","—")
+          assert "Estratégias" in get("activeAnalysisLabel")
+          assert "—" in get("strategyPeriodBadge")
+          assert 'id="strategyEquityChart"' in html
+          assert 'class="kpi-number"' in html
+          assert 'data-help="drawdown"' in html
+          assert 'id="loadPetr4Real"' not in html
           PY
 
       - name: Headless browser smoke-test real PETR4 trendline page
@@ -81,7 +89,7 @@ jobs:
           CHROME=$(command -v google-chrome || command -v chromium)
           timeout 65 "$CHROME" --headless=new --no-sandbox --disable-gpu \
             --disable-dev-shm-usage --virtual-time-budget=17000 \
-            --dump-dom 'http://127.0.0.1:8767/dashboard.html?asset=PETR4' \
+            --dump-dom 'http://127.0.0.1:8767/dashboard.html?asset=PETR4&view=trendlines' \
             >/tmp/elliott-trend-dom.html 2>/tmp/elliott-trend-chrome.log
           python3 - <<'PY'
           import pathlib,re,html
