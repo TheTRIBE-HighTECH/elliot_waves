@@ -30,10 +30,11 @@
     </div>
     <nav class="side-nav" aria-label="Seções">
       <a href="#sec-market">01 <span>Mercado e relógios</span></a>
-      <a href="#sec-graph">02 <span>Grafo informacional</span></a>
-      <a href="#sec-neural">03 <span>Rede neural</span></a>
-      <a href="#sec-backtest">04 <span>Backtest A/B</span></a>
-      <a href="#sec-annotations">05 <span>Suas contagens</span></a>
+      <a href="#sec-trendlines">02 <span>IA · Trendlines</span></a>
+      <a href="#sec-graph">03 <span>Grafo informacional</span></a>
+      <a href="#sec-neural">04 <span>Rede neural</span></a>
+      <a href="#sec-backtest">05 <span>Backtest A/B</span></a>
+      <a href="#sec-annotations">06 <span>Suas contagens</span></a>
     </nav>
     <details class="param-group" open>
       <summary>01 · Fonte dos dados</summary>
@@ -90,6 +91,32 @@
       <div class="group-note" id="cutoffLabel">Até o último candle</div>
       <label class="check"><input id="showPivots" type="checkbox" checked/> Exibir pivôs confirmados</label>
       <label class="check"><input id="showAnnotations" type="checkbox" checked/> Exibir contagens manuais</label>
+    </details>
+    <details class="param-group" open>
+      <summary>Trendlines · leitura automática</summary>
+      <label class="check"><input id="showTrendlines" type="checkbox" checked/> Desenhar suporte e resistência</label>
+      <p class="group-note">Pivôs são reconhecidos somente após confirmação à direita. Sensibilidade por ATR; execução sempre no candle posterior.</p>
+      <div class="input-row"><label for="trendLeft">Pivô · barras anteriores</label><output id="trendLeftOut"></output></div>
+      <input id="trendLeft" type="range" min="2" max="15" step="1" value="3"/>
+      <div class="input-row"><label for="trendRight">Confirmação · barras posteriores</label><output id="trendRightOut"></output></div>
+      <input id="trendRight" type="range" min="1" max="10" step="1" value="2"/>
+      <div class="input-row"><label for="trendLookback">Janela histórica</label><output id="trendLookbackOut"></output></div>
+      <input id="trendLookback" type="range" min="40" max="450" step="10" value="200"/>
+      <div class="input-row"><label for="trendMaxPivots">Pivôs por lado</label><output id="trendMaxPivotsOut"></output></div>
+      <input id="trendMaxPivots" type="range" min="2" max="20" step="1" value="12"/>
+      <div class="input-row"><label for="trendMinSpan">Separação mínima de âncoras</label><output id="trendMinSpanOut"></output></div>
+      <input id="trendMinSpan" type="range" min="2" max="35" step="1" value="5"/>
+      <div class="input-row"><label for="trendMaxAge">Validade máxima da linha</label><output id="trendMaxAgeOut"></output></div>
+      <input id="trendMaxAge" type="range" min="10" max="300" step="5" value="160"/>
+      <div class="input-row"><label for="trendTouch">Tolerância de toque · ATR</label><output id="trendTouchOut"></output></div>
+      <input id="trendTouch" type="range" min=".10" max="2" step=".05" value=".65"/>
+      <div class="input-row"><label for="trendBreak">Tolerância de rompimento · ATR</label><output id="trendBreakOut"></output></div>
+      <input id="trendBreak" type="range" min=".05" max="1.5" step=".05" value=".25"/>
+      <div class="input-row"><label for="trendMaxViolations">Penetrações toleradas</label><output id="trendMaxViolationsOut"></output></div>
+      <input id="trendMaxViolations" type="range" min="0" max="3" step="1" value="1"/>
+      <label class="file-btn">Importar IA treinada (.json)<input id="trendlineModelFile" type="file" accept=".json,application/json"/></label>
+      <button id="trendlineExport" class="btn btn-subtle full" type="button">Exportar parâmetros das linhas</button>
+      <p id="trendlineModelStatus" class="group-note">Sem modelo treinado.</p>
     </details>
     <details class="param-group">
       <summary>04 · Filtros da rede</summary>
@@ -154,6 +181,30 @@
         <article class="panel"><div class="panel-heading"><div><h4>Dimensão fractal / Hurst</h4><p>Estimativas com janela retrospectiva</p></div></div><div class="hurst-dual"><div><small>Calendário</small><strong id="hurstCalendar">—</strong><span id="hurstCalendarR2">R² —</span></div><div><small>Informacional</small><strong id="hurstInformation">—</strong><span id="hurstInformationR2">R² —</span></div></div><div class="math-note" id="hurstNote">Var(Δlog P) ~ (Δτ)^(2H). Valores não comprovam persistência nem previsibilidade.</div></article>
       </div>
       <article class="panel" id="geometryPanel"><div class="panel-heading"><div><h4>Geometria Elliott–Fibonacci</h4><p>Pivôs são confirmados posteriormente; não equivalem a previsões neurais.</p></div></div><div class="fib-details" id="fibDetails">—</div></article>
+    </section>
+    <section class="section" id="sec-trendlines">
+      <div class="section-head">
+        <div><div class="eyebrow">02 / CAUSAL TRENDLINE READER</div>
+          <h3>IA que lê linhas de tendência</h3>
+          <p>Suportes, resistências, toques e rompimentos a partir do OHLCV. Pivôs confirmados, sem projeção retroativa.</p>
+        </div><span class="tag" id="trendlineStatus">AGUARDANDO PREÇOS</span>
+      </div>
+      <div class="chart-grid graph-grid">
+        <article class="panel">
+          <div class="panel-heading"><div><h4>Leitura do candle selecionado</h4>
+          <p>Linhas tracejadas verdes = suporte; vermelhas = resistência.</p></div></div>
+          <div class="graph-stats" id="trendlineResults"></div>
+          <div class="info-strip" id="trendlineInterpretation">Sem inferência ML: a leitura geométrica é determinística.</div>
+        </article>
+        <article class="panel">
+          <div class="panel-heading"><div><h4>Eventos recentes</h4>
+          <p>Probabilidade = alvo antes de stop, somente com pesos treinados importados.</p></div></div>
+          <div class="annotation-table"><table><thead><tr>
+          <th>Data</th><th>Linha</th><th>Evento</th><th>Nível</th><th>Toques</th><th>ML</th>
+          </tr></thead><tbody id="trendlineEventRows"><tr><td colspan="6">Sem eventos.</td></tr></tbody></table></div>
+        </article>
+      </div>
+      <p class="group-note">AUC PETR4 de 2025–2026: ~0,541 no primeiro experimento. Ainda não há sinal preditivo confiável. Alterações de sensibilidade refazem as linhas, mas não reentrenam os pesos do classificador.</p>
     </section>
     <section class="section" id="sec-graph">
       <div class="section-head"><div><div class="eyebrow">02 / OBSERVED SOCIAL TOPOLOGY</div><h3>Rede temporal de propagação</h3><p>Árvore de respostas reais, filtrada por tópico, profundidade e janela temporal.</p></div><span class="tag" id="graphStatus">SEM GRAFO</span></div>
