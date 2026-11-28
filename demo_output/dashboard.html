@@ -4,15 +4,15 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="theme-color" content="#07101e"/>
-<meta name="description" content="Elliott–Fibonacci: laboratório causal de tempo informacional, redes de resposta, ondas e backtest neural."/>
-<title>Elliott Lab · Tempo Informacional + Grafo Neural</title>
+<meta name="description" content="Elliott Lab: gráfico de cada ativo, backtests financeiros independentes e leitura de trendlines."/>
+<title>Elliott Lab · Gráficos, Estratégias e Backtest</title>
 <link rel="stylesheet" href="/dashboard.css"/>
 </head>
 <body>
 <header class="masthead">
   <a class="brand" href="/" aria-label="Elliott Laboratory, início">
     <span class="brandmark">φ</span>
-    <span><strong>ELLIOTT LAB</strong><small>Information-time research</small></span>
+    <span><strong>ELLIOTT LAB</strong><small>Markets · Backtest · Research</small></span>
   </a>
   <div class="header-center"><span class="status-dot"></span><span>Laboratório de análise causal</span><span class="small-separator">/</span><span id="datasetTag">Carregando base</span></div>
   <div class="header-actions">
@@ -25,10 +25,10 @@
   <aside class="sidebar" id="sidebar" aria-label="Parâmetros do laboratório">
     <div class="sidebar-intro">
       <div class="eyebrow">EXPERIMENT CONTROL</div>
-      <h1>Parâmetros</h1>
-      <p>Altere as variáveis e acompanhe as transformações. Treinamento neural não é executado neste navegador.</p>
+      <h1>Seu mercado</h1>
+      <p>Escolha um ativo e analise uma estratégia de cada vez.</p>
     </div>
-    <nav class="side-nav" aria-label="Seções">
+    <nav class="side-nav" id="legacyNav" aria-label="Seções do laboratório avançado">
       <a href="#sec-market">01 <span>Mercado e relógios</span></a>
       <a href="#sec-trendlines">02 <span>IA · Trendlines</span></a>
       <a href="#sec-graph">03 <span>Grafo informacional</span></a>
@@ -37,7 +37,7 @@
       <a href="#sec-annotations">06 <span>Suas contagens</span></a>
     </nav>
     <details class="param-group" open>
-      <summary>01 · Fonte dos dados</summary>
+      <summary>Ativo e histórico</summary>
       <div class="asset-picker" role="group" aria-label="Escolher instrumento do mercado">
         <label for="assetMarket">Mercado</label>
         <select id="assetMarket" aria-label="Mercado financeiro">
@@ -63,25 +63,57 @@
           <option value="1y">1 ano</option><option value="2y" selected>2 anos</option>
           <option value="5y">5 anos</option><option value="max">Máximo disponível</option>
         </select>
-        <button id="assetLoad" class="btn btn-primary full" type="button">Carregar ativo e ler trendlines</button>
+        <button id="assetLoad" class="btn btn-primary full" type="button">Carregar ativo</button>
         <p id="assetStatus" class="group-note" role="status" aria-live="polite">
           Selecione uma ação, ETF, FII ou BDR da B3, ou um par Forex.
         </p>
         <p class="group-note">As opções vêm do catálogo B3. Para Forex, combine moedas ou digite qualquer par de seis letras; a disponibilidade depende da fonte. Cotações históricas, não tempo real. No Forex não há volume negociado centralizado.</p>
       </div>
-      <p class="group-note">A base embarcada é <strong>sintética</strong>. Importe candles e vínculos de respostas reais para o estudo empírico.</p>
-      <a class="file-btn" href="https://github.com/TheTRIBE-HighTECH/elliot_waves/actions/workflows/temporal-graph.yml" target="_blank" rel="noopener">Obter BTC real + grafo HN + previsões neurais ↗</a>
-      <p class="group-note">Na execução aprovada, baixe o artefato temporal-graph-results e importe, nesta ordem: BTCUSDT_1h.csv, hn_nodes.csv, inference_paired_clocks.csv e comparison.json. Os arquivos de execução expiram após 30 dias.</p>
-      <label class="file-btn">Importar OHLCV real (.csv)<input id="marketFile" type="file" accept=".csv,text/csv" /></label>
-      <label class="file-btn">Importar grafo HN (.csv)<input id="graphFile" type="file" accept=".csv,text/csv"/></label>
-      <label class="file-btn">Importar previsões neurais (.csv)<input id="predictionsFile" type="file" accept=".csv,text/csv"/></label>
-      <label class="file-btn">Importar relatório neural (.json)<input id="reportFile" type="file" accept=".json,application/json"/></label>
-      <button id="loadPetr4Real" class="btn btn-primary full" type="button">Analisar trendlines reais de PETR4</button>
-      <p class="group-note">Dados B3 diários de PETR4, de julho/2023 a 17/11/2026, sem ajuste retroativo de dividendos. O modelo experimental carrega automaticamente e não deve ser utilizado como sinal financeiro.</p>
-      <button id="loadDemo" class="btn btn-subtle full" type="button">Restaurar demonstração</button>
+      <details class="source-tools">
+        <summary>Importação CSV e ferramentas avançadas</summary>
+        <p class="group-note">Importe candles OHLCV reais para qualquer mercado. Para os estudos neurais, importe arquivos de previsão e grafo separadamente.</p>
+        <label class="file-btn">OHLCV (.csv)<input id="marketFile" type="file" accept=".csv,text/csv"/></label>
+        <label class="file-btn">Grafo (.csv)<input id="graphFile" type="file" accept=".csv,text/csv"/></label>
+        <label class="file-btn">Previsões neurais (.csv)<input id="predictionsFile" type="file" accept=".csv,text/csv"/></label>
+        <label class="file-btn">Relatório (.json)<input id="reportFile" type="file" accept=".json,application/json"/></label>
+        <button id="loadDemo" class="btn btn-subtle full" type="button">Demonstração sintética (sem métricas financeiras)</button>
+      </details>
       <div class="file-description" id="filesStatus" aria-live="polite">—</div>
     </details>
-    <details class="param-group" open>
+    <div class="strategy-sidebar" id="strategySidebar">
+      <div class="compact-title">ESTRATÉGIA</div>
+      <label for="strategyChoice">Algoritmo</label>
+      <select id="strategyChoice" aria-label="Estratégia para backtest financeiro">
+        <option value="sma20">SMA 20</option>
+        <option value="ema10_50">EMA 10 / 50</option>
+        <option value="macd" selected>MACD 12 / 35 / 5</option>
+        <option value="atr_breakout">Rompimento + ATR</option>
+        <option value="donchian">Donchian 20 / 10</option>
+        <option value="rsi">RSI 14 · reversão</option>
+        <option value="bollinger">Bollinger · 2σ</option>
+        <option value="trendline">Rompimento de trendline</option>
+      </select>
+      <p id="strategyDescription" class="group-note">Cada estratégia é simulada separadamente.</p>
+      <div class="compact-title">SIMULAÇÃO</div>
+      <label for="strategyCapital">Capital inicial (moeda da cotação)</label>
+      <input id="strategyCapital" type="number" min="100" step="100" value="10000"/>
+      <div class="paired">
+        <label for="strategyFee">Taxa (bps/lado)
+          <input id="strategyFee" type="number" min="0" max="500" value="13" step="1"/></label>
+        <label for="strategySlippage">Slippage (bps/lado)
+          <input id="strategySlippage" type="number" min="0" max="500" value="0" step="1"/></label>
+      </div>
+      <label for="strategyCompare">Comparar com</label>
+      <select id="strategyCompare">
+        <option value="none" selected>Sem comparação</option>
+        <option value="buyhold">Buy & Hold</option>
+        <option value="all">Todas as estratégias (tabela)</option>
+      </select>
+      <button id="strategyRun" class="btn btn-primary full" type="button">Executar backtest</button>
+      <button id="strategyExport" class="btn btn-subtle full" type="button" disabled>Exportar curva e drawdown (.csv)</button>
+      <p class="group-note">D1 · Compra/caixa · ordem na abertura seguinte. Não inclui dividendos, swaps, CDI ou impostos. Estratégias educacionais sem otimização do ativo.</p>
+    </div>
+    <details class="param-group advanced-controls" open>
       <summary>02 · Relógio informacional</summary>
       <label for="clockSource">Fonte do relógio</label>
       <select id="clockSource">
@@ -109,7 +141,7 @@
         <label>Velocidade máxima<input id="maxSpeed" type="number" min="1" max="10" step=".1" value="3.5"/></label>
       </div>
     </details>
-    <details class="param-group" open>
+    <details class="param-group advanced-controls" open>
       <summary>03 · Geometria e visualização</summary>
       <div class="input-row"><label for="visibleBars">Candles visíveis</label><output id="visibleBarsOut"></output></div>
       <input id="visibleBars" type="range" min="80" max="3000" step="20" value="600"/>
@@ -125,7 +157,7 @@
       <label class="check"><input id="showPivots" type="checkbox" checked/> Exibir pivôs confirmados</label>
       <label class="check"><input id="showAnnotations" type="checkbox" checked/> Exibir contagens manuais</label>
     </details>
-    <details class="param-group" open>
+    <details class="param-group trendline-controls" open>
       <summary>Trendlines · leitura automática</summary>
       <label class="check"><input id="showTrendlines" type="checkbox" checked/> Desenhar suporte e resistência</label>
       <p class="group-note">Pivôs são reconhecidos somente após confirmação à direita. Sensibilidade por ATR; execução sempre no candle posterior.</p>
@@ -151,7 +183,7 @@
       <button id="trendlineExport" class="btn btn-subtle full" type="button">Exportar parâmetros das linhas</button>
       <p id="trendlineModelStatus" class="group-note">Sem modelo treinado.</p>
     </details>
-    <details class="param-group">
+    <details class="param-group advanced-controls">
       <summary>04 · Filtros da rede</summary>
       <label for="topicFilter">Tópico</label>
       <select id="topicFilter"><option value="">Todos os tópicos</option></select>
@@ -162,7 +194,7 @@
       <div class="input-row"><label for="graphHorizon">Janela do grafo (horas)</label><output id="graphHorizonOut"></output></div>
       <input id="graphHorizon" type="range" min="24" max="1680" step="24" value="336"/>
     </details>
-    <details class="param-group">
+    <details class="param-group advanced-controls">
       <summary>05 · Rede neural</summary>
       <p class="group-note">Modelo e treinamento: parâmetros exportáveis para o pipeline Python. Probabilidades no navegador exigem CSV de inferência real.</p>
       <label for="architecture">Arquitetura proposta</label>
@@ -177,7 +209,7 @@
       <select id="scales"><option value="1,3,8">1 · 3 · 8</option><option value="1,5,13">1 · 5 · 13</option><option value="2,8,21">2 · 8 · 21</option><option value="3,13,34">3 · 13 · 34</option></select>
       <label for="seed">Semente de treinamento</label><input id="seed" type="number" min="0" max="999999" step="1" value="31"/>
     </details>
-    <details class="param-group">
+    <details class="param-group advanced-controls">
       <summary>06 · Backtest neural</summary>
       <div class="input-row"><label for="waveProb">Probabilidade mínima: onda 3</label><output id="waveProbOut"></output></div>
       <input id="waveProb" type="range" min=".05" max=".95" step=".05" value=".45"/>
@@ -195,17 +227,79 @@
     </details>
   </aside>
   <main class="workspace" id="main">
-    <div class="page-heading"><div><div class="eyebrow">THE TRIBE / QUANT RESEARCH</div><h2>Dinâmica de preços e difusão informacional<span class="accent">.</span></h2><p>Relógios variáveis · grafos de respostas observadas · Elliott–Fibonacci · detector neural multiescala</p></div><div class="heading-pill" id="modeBadge">PESQUISA · NÃO OPERACIONAL</div></div>
+    <div class="workspace-selector">
+      <div class="workspace-selector-copy"><span class="eyebrow">ELLIOTT LAB / WORKSPACE</span>
+        <h2>Seu ativo. Sua estratégia.</h2>
+        <p>Backtest de uma estratégia por vez, sem misturar resultados.</p></div>
+      <div class="workspace-selector-input">
+        <label for="analysisMode">Tipo de análise <button type="button" class="kpi-help inline-help" data-help="analysis" aria-label="O que significa tipo de análise?" aria-expanded="false">?</button></label>
+        <select id="analysisMode" aria-label="Escolher apenas um tipo de análise">
+          <option value="strategy" selected>Estratégia &amp; Backtest</option>
+          <option value="trendlines">Linhas de tendência</option>
+          <option value="research">Laboratório avançado</option>
+        </select>
+        <div id="activeAnalysisLabel" class="mode-summary">Estratégias · resultados independentes</div>
+      </div>
+    </div>
+    <div id="helpDialog" class="help-dialog" role="status" aria-live="polite" hidden></div>
+
+    <div class="page-heading"><div><div class="eyebrow">THE TRIBE / QUANT RESEARCH</div><h2>Pesquisa de dinâmica de preços<span class="accent">.</span></h2><p>Relógios variáveis · grafos de respostas observadas · Elliott–Fibonacci · detector neural multiescala</p></div><div class="heading-pill" id="modeBadge">PESQUISA · NÃO OPERACIONAL</div></div>
     <div class="notice" id="notice"><strong>Procedência:</strong> o painel inicia em demonstração sintética. Resultados reais exigem importação de dados com timestamps verificáveis.</div>
     <div class="stats" id="kpis">
-      <article class="stat"><small>Último preço</small><strong id="statPrice">—</strong><span id="statPriceSub">—</span></article>
-      <article class="stat"><small>Velocidade informacional</small><strong id="statSpeed">—</strong><span id="statSpeedSub">dτ/dt</span></article>
-      <article class="stat"><small>Relações observadas</small><strong id="statEdges">—</strong><span id="statEdgesSub">Grafo ainda não carregado</span></article>
-      <article class="stat"><small>Hurst / janela</small><strong id="statHurst">—</strong><span id="statHurstSub">Estimativa descritiva</span></article>
+      <article class="stat"><small>Último preço <button type="button" class="kpi-help" data-help="source" aria-label="Explicar Último preço" aria-expanded="false">?</button></small><strong id="statPrice">—</strong><span id="statPriceSub">—</span></article>
+      <article class="stat"><small>Velocidade informacional <button type="button" class="kpi-help" data-help="sessions" aria-label="Explicar Velocidade informacional" aria-expanded="false">?</button></small><strong id="statSpeed">—</strong><span id="statSpeedSub">dτ/dt</span></article>
+      <article class="stat"><small>Relações observadas <button type="button" class="kpi-help" data-help="analysis" aria-label="Explicar Relações observadas" aria-expanded="false">?</button></small><strong id="statEdges">—</strong><span id="statEdgesSub">Grafo ainda não carregado</span></article>
+      <article class="stat"><small>Hurst / janela <button type="button" class="kpi-help" data-help="analysis" aria-label="Explicar Hurst / janela" aria-expanded="false">?</button></small><strong id="statHurst">—</strong><span id="statHurstSub">Estimativa descritiva</span></article>
     </div>
-    <section class="section" id="sec-market">
+        <section class="section strategy-workspace" id="sec-strategy" aria-label="Resultado de uma estratégia">
+      <div class="strategy-heading">
+        <div><span class="eyebrow">BACKTEST FINANCEIRO · DADOS DO ATIVO SELECIONADO</span>
+          <h3 id="strategyHeading">MACD · resultados</h3>
+          <p id="strategySubtitle">Escolha o ativo, defina custos e execute uma estratégia de cada vez.</p></div>
+        <span id="strategyPeriodBadge" class="strategy-pill">AGUARDANDO HISTÓRICO</span>
+      </div>
+      <div id="strategyWarning" class="strategy-warning" role="status">
+        Histórico bruto (sem proventos); resultados são simulações, não lucro realizado.
+      </div>
+      <div class="kpi-grid" id="strategyKpis" aria-label="Métricas financeiras e ajuda contextual">
+        <article class="kpi-card"><div class="kpi-title">Retorno líquido</div><strong>—</strong></article>
+      </div>
+      <article class="strategy-chart-card">
+        <div class="strategy-chart-head">
+          <div><span class="eyebrow">CAPITAL AO LONGO DO TEMPO</span>
+            <h4>Curva patrimonial</h4><p id="strategyChartCaption">Apenas a estratégia selecionada.</p></div>
+          <span id="strategyCurrencyBadge" class="strategy-pill">CAPITAL</span>
+        </div>
+        <svg id="strategyEquityChart" role="img" aria-label="Curva de capital da estratégia selecionada" viewBox="0 0 1060 340" preserveAspectRatio="none"></svg>
+        <div id="strategyLegend" class="strategy-legend"></div>
+      </article>
+      <div class="strategy-secondary-grid">
+        <article class="strategy-chart-card compact">
+          <div class="strategy-chart-head"><div><h4>Drawdown ao longo do tempo
+            <button type="button" class="kpi-help" data-help="drawdown" aria-label="Explicar drawdown" aria-expanded="false">?</button></h4>
+            <p>Queda percentual em relação ao pico anterior.</p></div></div>
+          <svg id="strategyDrawdownChart" role="img" aria-label="Drawdown da estratégia" viewBox="0 0 1060 190" preserveAspectRatio="none"></svg>
+        </article>
+        <article class="strategy-chart-card compact">
+          <div class="strategy-chart-head"><div><h4>Operações concluídas
+            <button type="button" class="kpi-help" data-help="trades" aria-label="Explicar operações concluídas" aria-expanded="false">?</button></h4>
+            <p>Entrada, saída, lucro líquido e motivo.</p></div></div>
+          <div class="strategy-trades-wrap"><table class="strategy-trades">
+            <thead><tr><th>Entrada</th><th>Saída</th><th>Resultado</th><th>Lucro</th></tr></thead>
+            <tbody id="strategyTradeRows"><tr><td colspan="4">Sem operações ainda.</td></tr></tbody>
+          </table></div>
+        </article>
+      </div>
+      <section id="strategyComparisonSection" class="strategy-comparison" hidden>
+        <div class="strategy-chart-head"><div><h4>Comparação solicitada</h4>
+          <p>Somente exibida quando você escolhe uma referência.</p></div></div>
+        <div id="strategyComparisonContent"></div>
+      </section>
+      <p id="strategyMethod" class="strategy-disclaimer">Não incorpora dividendos, custos variáveis, financiamento, corretagem real ou execução fracionária de ações.</p>
+    </section>
+<section class="section" id="sec-market">
       <div class="section-head"><div><div class="eyebrow">01 / TIME REPARAMETERIZATION</div><h3>Preço e relógio informacional</h3><p>Mesma série de preços; somente a abscissa é deformada pelo relógio.</p></div><span class="tag" id="marketCount">—</span></div>
-      <p class="group-note"><a href="#sec-trendlines">Ver gráfico ampliado de suportes e resistências de PETR4</a></p>
+      <p class="group-note"><a href="#sec-trendlines">Ver gráfico ampliado de suportes e resistências</a></p>
       <div class="chart-grid">
         <article class="panel chart-panel"><div class="panel-heading"><div><h4>Tempo cronológico</h4><p>Preço · extremos confirmados</p></div><span class="chart-key"><i class="line-cyan"></i> Observado</span></div><svg id="calendarChart" role="img" aria-label="Preço no tempo cronológico" viewBox="0 0 600 240" preserveAspectRatio="none"></svg></article>
         <article class="panel chart-panel"><div class="panel-heading"><div><h4>Tempo informacional τ(t)</h4><p>Mesmos fechamentos, distorção temporal</p></div><span class="chart-key"><i class="line-amber"></i> Deformado</span></div><svg id="informationChart" role="img" aria-label="Preço no tempo informacional" viewBox="0 0 600 240" preserveAspectRatio="none"></svg></article>
@@ -280,7 +374,7 @@
         <div class="annotation-table"><table><thead><tr><th>Onda</th><th>Grau</th><th>Instante do extremo</th><th>Preço</th><th>Estado</th><th></th></tr></thead><tbody id="annotationsTable"><tr><td colspan="6">Sem contagens.</td></tr></tbody></table></div>
       </article>
     </section>
-    <footer class="footer">ELLIOTT LAB · EXPERIMENTO CIENTÍFICO · As relações de resposta não demonstram influência causal e padrões Fibonacci não são leis financeiras. <span id="footerVersion">Dashboard v1.0</span></footer>
+    <footer class="footer">ELLIOTT LAB · EXPERIMENTO CIENTÍFICO · As relações de resposta não demonstram influência causal e padrões Fibonacci não são leis financeiras. <span id="footerVersion">Dashboard v2.0 · backtest individual</span></footer>
   </main>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

@@ -53,11 +53,12 @@ jobs:
               v=re.search(r'id="'+id+r'"[^>]*>([^<]*)',doc)
               assert v, f"{id} missing"
               return html.unescape(v.group(1))
-          print(pair, val("assetStatus"), val("statPrice"), val("trendlineStatus"))
+          print(pair, val("assetStatus"), val("strategyPeriodBadge"), val("activeAnalysisLabel"))
           assert pair in val("assetStatus"), "asset API did not load chosen symbol"
           assert "TEST FIXTURE ONLY" in val("assetStatus"), "fixture provenance lost"
-          assert "linhas" in val("trendlineStatus"), "trendline reader did not execute"
-          assert val("statPrice") not in ("","—"), "market chart not rendered"
+          assert "Estratégias" in val("activeAnalysisLabel"), "unexpected analysis mode"
+          assert "—" in val("strategyPeriodBadge"), "financial backtest did not execute"
+          assert 'id="strategyEquityChart"' in doc and 'class="kpi-number"' in doc
           assert "candles" in val("marketCount")
           PY
           done
