@@ -2,12 +2,14 @@
 
 Leitor híbrido de **linhas de suporte/resistência** de gráficos OHLCV (não é um OCR ou interpretador de screenshots). Na interface:
 
-- [Abrir PETR4 real no dashboard](https://elliot-waves-7g812q2tc-the-tribe2.vercel.app/?asset=PETR4) após a publicação da nova versão, ou usar o botão **Analisar trendlines reais de PETR4**.
+- [Abrir PETR4 real no dashboard](https://elliot-waves-six.vercel.app/?asset=PETR4#sec-trendlines) após a publicação da nova versão, ou usar o botão **Analisar trendlines reais de PETR4**.
 - Ajustar número de candles anteriores/posteriores para confirmar pivôs, distância mínima das âncoras, tolerância em ATR, janela histórica, idade e violações.
 - Linhas verdes = suporte, vermelhas = resistência, ambas formadas por âncoras confirmadas no passado. A geometria pode ser mostrada tanto no calendário quanto no relógio informacional.
 - Examinar toques, rompimentos, nível de preço projetado, slope percentual/barra, confirmação e 12 eventos recentes.
 - O classificador PETR4 de pesquisa é carregado automaticamente **somente** para candles reais PETR4. Para outros ativos, a geometria funciona sem apresentar probabilidade fictícia; pesos de outro ativo exigem treinamento/validação específicos.
 - O modelo também pode ser importado como JSON; as opções de geometria não reentrenam os pesos.
+
+A URL canônica do projeto publicada no repositório GitHub é https://elliot-waves-six.vercel.app (não um URL imutável de preview com hash). Se a página mostrar apenas o dashboard antigo, certifique-se de acessar esse domínio de produção.
 
 ## Sem repintura e sem lookahead
 
