@@ -17,5 +17,10 @@
       "source": "/painel-original",
       "destination": "/PAINEL_INTERATIVO.html"
     }
-  ]
+  ],
+  "functions": {
+    "api/*.js": {
+      "maxDuration": 30
+    }
+  }
 }
