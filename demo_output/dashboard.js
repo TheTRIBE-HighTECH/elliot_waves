@@ -1,3 +1,4 @@
+import {initTrendlineUI,renderTrendlineUI} from './trendline-ui.mjs';
 import {PHI,FIB,parseCSV,normalizeBars,normalizeGraph,graphSeries,makeClock,
   causalPivots,fibRatios,estimateHurst,normalizePredictions,evaluateBacktest,
   graphTree,pretty} from './dashboard-core.mjs';
@@ -244,10 +245,20 @@ function drawMarket(){
   const calAxis=state.calendar.axis.slice(start,end),inform=state.clock.axis.slice(start,end);
   state.lineGeometry=buildLine($('calendarChart'),prices,calAxis,chartColor.calendar,{
     offset:start,pivots,annotations,startLabel:from,endLabel:to});
-  buildLine($('informationChart'),prices,inform,chartColor.information,{
+  state.informationGeometry=buildLine($('informationChart'),prices,inform,chartColor.information,{
     offset:start,pivots,annotations,startLabel:'τ = '+pretty(inform[0],1),endLabel:'τ = '+pretty(inform[inform.length-1],1)});
   buildLine($('speedChart'),Array.from(state.clock.speed.slice(start,end)),null,chartColor.speed,{
     height:165,digits:2,startLabel:from,endLabel:to});
+  renderTrendlineUI({
+    bars,end,start,
+    calendarAxis:state.calendar.axis,
+    clockAxis:state.clock.axis,
+    calendarGeometry:state.lineGeometry,
+    informationGeometry:state.informationGeometry,
+    calendarChart:$('calendarChart'),
+    informationChart:$('informationChart'),
+    synthetic:state.synthetic,asset:state.asset
+  });
   const j=end-1,prev=Math.max(0,j-24),delta=100*(bars[j].close/bars[prev].close-1);
   setText('statPrice',pretty(bars[j].close,2));
   setText('statPriceSub',(delta>=0?'+':'')+pretty(delta,2)+'% nas últimas '+(j-prev)+' barras');
@@ -549,6 +560,7 @@ function schemaExample(){
   downloadFile('formato_inferencia_neural_EXEMPLO_NAO_REAL.csv',text,'text/csv;charset=utf-8');
 }
 function setup(){
+  initTrendlineUI({onChange:renderAll});
   loadSettings();
   for(const id of sliders)formatDisplay(id);
   for(const id of [...clockFields,...analysisFields]){
