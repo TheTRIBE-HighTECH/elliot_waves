@@ -9,6 +9,7 @@ const $=id=>document.getElementById(id);
 const svgns='http://www.w3.org/2000/svg';
 const C={blue:'#4983ff',green:'#19b894',red:'#e86579',
   grid:'#334154',muted:'#8092a9',white:'#e3edf9'};
+let lastOutput=null;
 const HELP=Object.freeze({
  analysis:'Tipo de análise: Estratégia & Backtest calcula resultados financeiros de um único algoritmo; Linhas de tendência desenha suportes, resistências e eventos no preço; Laboratório avançado inclui pesquisa de relógios informacionais, grafos e previsões. Apenas uma área aparece por vez. A estratégia selecionada não muda ao acessar outra análise.',
  return:'Retorno líquido (%) = 100 × (patrimônio final / capital inicial − 1). O patrimônio inclui preços históricos e custos hipotéticos por compra/venda. NÃO inclui dividendos, juros do dinheiro parado, impostos, spread variável ou financiamento.',
@@ -232,6 +233,21 @@ export function initStrategyPanel({getContext}){
   $(id).addEventListener('change',()=>{description();renderStrategyPanel(getContext());});
  }
  $('strategyRun').addEventListener('click',()=>renderStrategyPanel(getContext()));
+ $('strategyExport').addEventListener('click',()=>{
+  if(!lastOutput)return;
+  const {asset,result}=lastOutput;
+  const csv=['date,equity,drawdown_pct'];
+  for(let i=0;i<result.equity.length;i++){
+   csv.push(new Date(result.equity[i].t).toISOString().slice(0,10)+','+
+     result.equity[i].value.toFixed(8)+','+
+     result.drawdown[i].value.toFixed(8));
+  }
+  const blob=new Blob([csv.join('\n')+'\n'],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=asset+'_'+result.strategy+'_curva_e_drawdown.csv';
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+ });
  description();
  // Global, keyboard-accessible info. Only one explanation at a time.
  document.addEventListener('click',event=>{
@@ -271,6 +287,8 @@ export function renderStrategyPanel(ctx){
  const {bars,asset,synthetic}=ctx;
  const root=$('strategyKpis');
  if(synthetic||!bars?.length){
+  lastOutput=null;
+  $('strategyExport').disabled=true;
   root.replaceChildren();
   root.append(el('p',{class:'strategy-empty'},
    'Aguardando candles reais do ativo. Selecione e carregue um símbolo B3 ou Forex para calcular resultados financeiros.'));
@@ -284,6 +302,8 @@ export function renderStrategyPanel(ctx){
  const opts=parseParams(),key=$('strategyChoice').value,unit=quoteCurrency(ctx);
  try{
   const r=backtestStrategy(bars,key,opts);
+  lastOutput={asset,result:r};
+  $('strategyExport').disabled=false;
   $('strategyHeading').textContent=r.name+' · '+asset;
   $('strategySubtitle').textContent=r.description;
   $('strategyPeriodBadge').textContent=fmtDate(r.dateFrom)+' — '+fmtDate(r.dateTo);
@@ -312,6 +332,7 @@ export function renderStrategyPanel(ctx){
     'Este painel não usa o backtest retrospectivo de PETR4 de 2025–2026 nem os pesos neurais de outros ativos. '+
     'Alterar uma estratégia executa um backtest independente. Não é recomendação de investimento.';
  }catch(err){
+  lastOutput=null;$('strategyExport').disabled=true;
   root.replaceChildren(el('p',{class:'strategy-empty'},err.message));
   $('strategyPeriodBadge').textContent='SEM RESULTADO';
   clearSVG($('strategyEquityChart'),'Não foi possível executar este backtest');
