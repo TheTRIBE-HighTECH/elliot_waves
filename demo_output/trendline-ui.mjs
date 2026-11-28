@@ -43,6 +43,17 @@ export function initTrendlineUI({onChange}){
   const output=$(id+'Out');if(output)output.textContent=c.value;
  }
  $('showTrendlines').addEventListener('change',()=>update());
+ // Auto-load the explicitly experimental PETR4 weights from a real CI run.
+ // Other assets never reuse PETR4 probabilities as if they were universal.
+ fetch('/trendline_petr4_model.json',{cache:'no-store'})
+   .then(r=>{if(!r.ok)throw Error('Sem modelo padrão');return r.json();})
+   .then(m=>{
+     const test={features:Array(TRENDLINE_FEATURES.length).fill(0)};
+     if(m.asset!=='PETR4'||!Number.isFinite(inferTrendlineProbability(test,m)))
+       throw Error('Modelo padrão inválido');
+     trained=m;modelName='PETR4 · pesquisa, AUC 0,541';
+     if(update)update();
+   }).catch(()=>{ /* Imported manual model remains optional */ });
  $('trendlineModelFile').addEventListener('change',async e=>{
   if(!e.target.files[0])return;
   try{
