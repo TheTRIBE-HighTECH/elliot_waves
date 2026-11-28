@@ -3,7 +3,9 @@
  * No strategy result is merged with any other unless explicitly selected.
  * Every KPI includes an accessible clickable ? with detailed methodology.
  */
-import {STRATEGIES,backtestStrategy,backtestBuyHold} from './strategy-backtest.mjs';
+import {STRATEGIES,backtestStrategy,backtestBuyHold,backtestSignals} from './strategy-backtest.mjs';
+import {SCRIPT_TEMPLATES,compileElliottScript,elliottScriptSignals} from './elliott-script.mjs';
+import {renderRiskTerrain} from './algo-visual.mjs';
 
 const $=id=>document.getElementById(id);
 const svgns='http://www.w3.org/2000/svg';
@@ -215,6 +217,14 @@ function compareSection(mode,bars,result,opts,unit){
    body.append(tr);
   }
  }
+ if(result.strategy==='custom'){
+  const tr=el('tr',{class:'selected-strategy'});
+  for(const v of [result.name,pct(result.returnPct),
+    numeric(result.maxDrawdownPct)+'%',
+    result.sharpe===null?'—':numeric(result.sharpe),
+    result.tradeCount])tr.append(el('td',{},v));
+  body.append(tr);
+ }
  table.append(body);root.append(table);
  root.append(el('p',{class:'strategy-comparison-note'},
   'Comparação solicitada. Indicadores diferentes têm períodos de aquecimento diferentes; resultados brutos não são ajustados por dividendos ou risco.'));
@@ -222,11 +232,64 @@ function compareSection(mode,bars,result,opts,unit){
 }
 export function initStrategyPanel({getContext}){
  const selected=$('strategyChoice');
- const choices=STRATEGIES.map(x=>x.key);
+ const choices=[...STRATEGIES.map(x=>x.key),'custom'];
+ const code=$('algoCode'),status=$('algoStatus');
+ const template=key=>SCRIPT_TEMPLATES.find(item=>item.key===key);
+ const showTemplate=(key)=>{
+  const t=template(key);
+  if(!t)return;
+  $('algoTemplate').value=key;
+  code.value=t.code;
+  status.textContent='Código de '+t.name+' carregado · edite e execute como algoritmo independente.';
+  status.dataset.state='ok';
+ };
+ showTemplate('macd');
+ $('algoLoadTemplate').addEventListener('click',()=>{
+  showTemplate($('algoTemplate').value);
+  selected.value='custom';
+  description();
+ });
+ code.addEventListener('input',()=>{
+  selected.value='custom';
+  status.textContent='Código alterado. Valide ou execute o backtest para avaliar as mudanças.';
+  status.dataset.state='draft';
+  description();
+ });
+ $('algoValidate').addEventListener('click',()=>{
+  try{
+   const parsed=compileElliottScript(code.value);
+   status.textContent='✓ Sintaxe aprovada: '+parsed.name+
+     ' · warmup '+parsed.warmup+' D1. Validação financeira exige candles reais.';
+   status.dataset.state='ok';
+  }catch(err){status.textContent=err.message;status.dataset.state='error';}
+ });
+ $('algoRun').addEventListener('click',()=>{
+  selected.value='custom';description();
+  renderStrategyPanel(getContext());
+ });
+ $('algoDownload').addEventListener('click',()=>{
+  const src=code.value;
+  try{compileElliottScript(src);}catch(err){
+   status.textContent=err.message;status.dataset.state='error';return;
+  }
+  const blob=new Blob([src+'\n'],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='elliott_strategy.els';
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+ });
+ $('algoPerspective').addEventListener('input',event=>{
+  renderRiskTerrain(lastOutput?.result||null,event.target.value);
+ });
+ selected.addEventListener('change',()=>{
+  if(selected.value!=='custom')showTemplate(selected.value);
+ });
  if(!choices.includes(selected.value))selected.value='macd';
  function description(){
   const s=STRATEGIES.find(x=>x.key===selected.value);
-  $('strategyDescription').textContent=s?.about??'Estratégia não encontrada.';
+  $('strategyDescription').textContent=selected.value==='custom'?
+   'ElliottScript: algoritmo editável, validado e executado com o mesmo motor financeiro.':
+   s?.about??'Estratégia não encontrada.';
  }
  for(const id of ['strategyChoice','strategyCapital','strategyFee',
                    'strategySlippage','strategyCompare']){
@@ -289,6 +352,7 @@ export function renderStrategyPanel(ctx){
  if(synthetic||!bars?.length){
   lastOutput=null;
   $('strategyExport').disabled=true;
+  renderRiskTerrain(null,$('algoPerspective').value);
   root.replaceChildren();
   root.append(el('p',{class:'strategy-empty'},
    'Aguardando candles reais do ativo. Selecione e carregue um símbolo B3 ou Forex para calcular resultados financeiros.'));
@@ -301,8 +365,16 @@ export function renderStrategyPanel(ctx){
  }
  const opts=parseParams(),key=$('strategyChoice').value,unit=quoteCurrency(ctx);
  try{
-  const r=backtestStrategy(bars,key,opts);
+  const r=key==='custom'?
+   backtestSignals(bars,elliottScriptSignals(bars,$('algoCode').value),opts):
+   backtestStrategy(bars,key,opts);
   lastOutput={asset,result:r};
+  if(key==='custom'){
+   $('algoStatus').textContent='✓ '+r.name+' · '+r.sessions+
+    ' sessões · '+r.tradeCount+' operações · custos aplicados.';
+   $('algoStatus').dataset.state='ok';
+  }
+  renderRiskTerrain(r,$('algoPerspective').value);
   $('strategyExport').disabled=false;
   $('strategyHeading').textContent=r.name+' · '+asset;
   $('strategySubtitle').textContent=r.description;
@@ -330,9 +402,14 @@ export function renderStrategyPanel(ctx){
     'Sinal no fechamento de D1 e ordem na abertura seguinte; taxa + slippage descontados em cada lado. '+
     'Uma posição ainda aberta é encerrada na última cotação. Sem proventos, spread variável, custos de câmbio, juros, impostos ou lote mínimo. '+
     'Este painel não usa o backtest retrospectivo de PETR4 de 2025–2026 nem os pesos neurais de outros ativos. '+
-    'Alterar uma estratégia executa um backtest independente. Não é recomendação de investimento.';
+    'Estratégias ElliottScript são interpretadas sem executar JS arbitrário. Alterar uma estratégia executa um backtest independente. Não é recomendação de investimento.';
  }catch(err){
   lastOutput=null;$('strategyExport').disabled=true;
+  renderRiskTerrain(null,$('algoPerspective').value);
+  if(key==='custom'){
+   $('algoStatus').textContent=err.message;
+   $('algoStatus').dataset.state='error';
+  }
   root.replaceChildren(el('p',{class:'strategy-empty'},err.message));
   $('strategyPeriodBadge').textContent='SEM RESULTADO';
   clearSVG($('strategyEquityChart'),'Não foi possível executar este backtest');
