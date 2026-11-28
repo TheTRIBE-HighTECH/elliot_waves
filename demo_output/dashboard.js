@@ -623,6 +623,8 @@ function setup(){
   fetch('/dashboard_reference.json').then(r=>r.ok?r.json():null).then(data=>{
     if(data&&!state.report){state.report=data;renderReport();}
   }).catch(()=>{});
-  loadDemo();
+  if(new URLSearchParams(window.location.search).get('asset')==='PETR4')
+    $('loadPetr4Real').click();
+  else loadDemo();
 }
 setup();
