@@ -6,6 +6,9 @@ on:
       - 'research/test_dashboard.mjs'
       - 'research/test_strategy_backtest.mjs'
       - 'demo_output/strategy*'
+      - 'demo_output/elliott-script.mjs'
+      - 'demo_output/algo-visual.mjs'
+      - 'research/test_elliott_script.mjs'
       - '.github/workflows/dashboard.yml'
       - 'vercel.json'
   workflow_dispatch:
@@ -23,12 +26,14 @@ jobs:
         run: |
           node --check demo_output/dashboard-core.mjs
           node --check demo_output/dashboard.js
+          node --check demo_output/elliott-script.mjs
+          node --check demo_output/algo-visual.mjs
           node --check demo_output/strategy-backtest.mjs
           node --check demo_output/strategy-panel.mjs
           node --check demo_output/trendline-core.mjs
           node --check demo_output/trendline-ui.mjs
       - name: Run causal numerical and UI regression tests
-        run: node --test research/test_dashboard.mjs research/test_strategy_backtest.mjs
+        run: node --test research/test_dashboard.mjs research/test_strategy_backtest.mjs research/test_elliott_script.mjs
       - name: Verify referenced static assets and Vercel routing
         run: |
           python - <<'PY'
@@ -75,6 +80,8 @@ jobs:
           assert "—" in get("strategyPeriodBadge")
           assert 'id="strategyEquityChart"' in html
           assert 'class="kpi-number"' in html
+          assert 'id="algoRiskTerrain"' in html
+          assert 'id="algoCode"' in html
           assert 'data-help="drawdown"' in html
           assert 'id="loadPetr4Real"' not in html
           PY

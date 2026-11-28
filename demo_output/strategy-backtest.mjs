@@ -181,9 +181,18 @@ function computeStats(equity,closed,holdDays,capital,periodsPerYear){
   profitFactor,exposurePct,closedTrades:closed,drawdown,
   equity};
 }
-/** Executes only a SINGLE predefined strategy. No strategy comparison. */
+/** Reuse one identical accounting engine for built-in and authored algorithms. */
 export function backtestStrategy(bars,key,opts={}){
+ const generated=strategySignals(bars,key);
+ return backtestSignals(bars,{...generated,key},opts);
+}
+export function backtestSignals(bars,model,opts={}){
  validate(bars);
+ const {signal,warmup,config,key}=model||{};
+ if(typeof key!=='string'||!Array.isArray(signal)||signal.length!==bars.length||
+    !Number.isInteger(warmup)||warmup<0||!config?.name||
+    signal.some(x=>typeof x!=='boolean'))
+  invalid('Sinais de algoritmo inválidos.');
  const capital=Number(opts.capital??10000);
  const feeBps=Number(opts.feeBps??13);
  const slippageBps=Number(opts.slippageBps??0);
@@ -191,7 +200,6 @@ export function backtestStrategy(bars,key,opts={}){
     !finite(slippageBps)||slippageBps<0||feeBps+slippageBps>=10000)
    invalid('Capital ou custos em pontos-base inválidos.');
  const cost=(feeBps+slippageBps)/10000;
- const {signal,warmup,config}=strategySignals(bars,key);
  const initialIndex=Math.max(warmup+1,Number(opts.startIndex)||0);
  if(initialIndex>=bars.length-5)
   invalid('Histórico insuficiente após o aquecimento do indicador. Selecione um intervalo maior.');
