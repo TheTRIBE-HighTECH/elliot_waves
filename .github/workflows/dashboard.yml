@@ -21,6 +21,8 @@ jobs:
         run: |
           node --check demo_output/dashboard-core.mjs
           node --check demo_output/dashboard.js
+          node --check demo_output/trendline-core.mjs
+          node --check demo_output/trendline-ui.mjs
       - name: Run causal numerical and UI regression tests
         run: node --test research/test_dashboard.mjs
       - name: Verify referenced static assets and Vercel routing
@@ -67,4 +69,34 @@ jobs:
           assert "candles" in get("marketCount")
           assert get("statPrice") not in ("","—")
           assert get("statSpeed") not in ("","—")
+          PY
+
+      - name: Headless browser smoke-test real PETR4 trendline page
+        run: |
+          set -eu
+          python3 -m http.server 8767 --directory demo_output >/tmp/elliott-trend-http.log 2>&1 &
+          HTTP_PID=$!
+          trap 'kill "$HTTP_PID" 2>/dev/null || true' EXIT
+          sleep 2
+          CHROME=$(command -v google-chrome || command -v chromium)
+          timeout 65 "$CHROME" --headless=new --no-sandbox --disable-gpu \
+            --disable-dev-shm-usage --virtual-time-budget=17000 \
+            --dump-dom 'http://127.0.0.1:8767/dashboard.html?asset=PETR4' \
+            >/tmp/elliott-trend-dom.html 2>/tmp/elliott-trend-chrome.log
+          python3 - <<'PY'
+          import pathlib,re,html
+          doc=pathlib.Path("/tmp/elliott-trend-dom.html").read_text()
+          def tagtext(id):
+              m=re.search(r'id="'+id+r'"[^>]*>([^<]*)',doc)
+              assert m, id+" missing from HTML"
+              return html.unescape(m.group(1).strip())
+          print("Asset:",tagtext("datasetTag"))
+          print("Price:",tagtext("statPrice"))
+          print("Trendline:",tagtext("trendlineStatus"))
+          print("ML:",tagtext("trendlineModelStatus"))
+          assert "REAL" in tagtext("datasetTag")
+          assert tagtext("statPrice") not in ("","—")
+          assert "linhas" in tagtext("trendlineStatus")
+          assert "PETR4" in tagtext("trendlineModelStatus")
+          assert "Sem eventos" not in tagtext("trendlineStatus")
           PY
