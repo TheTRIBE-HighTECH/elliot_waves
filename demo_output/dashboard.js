@@ -585,6 +585,18 @@ function setup(){
   $('graphFile').addEventListener('change',e=>importCSV('graph',e.target.files[0]));
   $('predictionsFile').addEventListener('change',e=>importCSV('predictions',e.target.files[0]));
   $('reportFile').addEventListener('change',e=>importReport(e.target.files[0]));
+  $('loadPetr4Real').addEventListener('click',async()=>{
+    try{
+      const response=await fetch('/petr4_unadjusted_2023_2026.csv',{cache:'no-store'});
+      if(!response.ok)throw Error('Não consegui carregar o histórico PETR4 embarcado');
+      const bars=normalizeBars(parseCSV(await response.text()));
+      state.bars=bars;state.synthetic=false;
+      state.asset='PETR4';state.source='PETR4 B3 · histórico público sem ajuste por proventos (jul/2023–nov/2026)';
+      state.nodes=[];state.predictions=null;state.annotations=[];state.neuralResults=null;
+      $('clockSource').value='volume';refreshSources();renderAll();
+      notify(bars.length+' pregões reais de PETR4 carregados. O modelo de trendlines é apenas experimental.');
+    }catch(err){errorMessage(err);}
+  });
   $('loadDemo').addEventListener('click',loadDemo);
   $('runBacktest').addEventListener('click',startBacktest);
   $('downloadExampleSchema').addEventListener('click',schemaExample);
