@@ -127,18 +127,19 @@ export function elliottScriptSignals(bars,source){
  const program=compileElliottScript(source);
  if(!Array.isArray(bars)||bars.length<36)error('ao menos 36 candles necessários.');
  const size=bars.length,cache=new Map();
- let lineEvents=null;
+ let lineEvents=null,reader=null;
  function readEvents(t){
-  if(!lineEvents){
-   const reader=createTrendlineReader(bars,{
+  if(!reader){
+   reader=createTrendlineReader(bars,{
     left:3,right:2,lookback:200,maxPivots:12,minSpan:5,
     maxAge:160,touchATR:.65,breakoutATR:.25,maxViolations:1
    });
-   lineEvents=Array.from({length:size},(_,i)=>{
-    const events=reader.at(i).events;
-    return {up:events.some(e=>e.event==='breakout_up'),
-      down:events.some(e=>e.event==='breakout_down')};
-   });
+   lineEvents=Array(size);
+  }
+  if(!lineEvents[t]){
+   const events=reader.at(t).events;
+   lineEvents[t]={up:events.some(e=>e.event==='breakout_up'),
+    down:events.some(e=>e.event==='breakout_down')};
   }
   return lineEvents[t];
  }
@@ -157,8 +158,8 @@ export function elliottScriptSignals(bars,source){
    return node.op==='not'?(Number.isFinite(x)&&!x?1:0):node.op==='-'?-x:x;
   }
   const a=value(node.a,i,ctx),b=value(node.b,i,ctx);
-  if(node.op==='and')return Number(Boolean(a)&&Boolean(b));
-  if(node.op==='or')return Number(Boolean(a)||Boolean(b));
+  if(node.op==='and')return Number(Number.isFinite(a)&&a!==0&&Number.isFinite(b)&&b!==0);
+  if(node.op==='or')return Number((Number.isFinite(a)&&a!==0)||(Number.isFinite(b)&&b!==0));
   if(!Number.isFinite(a)||!Number.isFinite(b))return NaN;
   switch(node.op){
    case '+':return a+b;case '-':return a-b;case '*':return a*b;
