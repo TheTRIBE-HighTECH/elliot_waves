@@ -158,9 +158,17 @@ export function renderTrendlineUI(ctx){
      line.event.startsWith('break')?'ROMPIMENTO':'TOQUE');
  }
  if(!current.lines.length)addElementRow(root,'Linhas válidas','Nenhuma neste candle');
+ const locked=trained?.detector_params;
+ const currentParams=reader.params;
+ const required=['left','right','atrPeriod','lookback','maxPivots',
+   'minSpan','maxAge','touchATR','breakoutATR','maxViolations',
+   'horizon','targetATR','stopATR'];
+ const sameParams=Boolean(locked&&required.every(k=>
+   Number.isFinite(Number(locked[k]))&&
+   Math.abs(Number(locked[k])-currentParams[k])<1e-10));
  const compatible=trained&&!synthetic&&
    String(asset).toUpperCase().startsWith('PETR4')&&
-   (trained.asset==='PETR4'||!trained.asset);
+   trained.asset==='PETR4'&&trained.timeframe==='1d'&&sameParams;
  for(const e of events){
    if(seen.has(e.line_id+e.at))continue;
    seen.add(e.line_id+e.at);
@@ -175,7 +183,7 @@ export function renderTrendlineUI(ctx){
  }
  if(!events.length)tableRow(body,['Sem eventos na janela','—','—','—','—','—']);
  const mode=synthetic?'Demonstração sintética.':
-  trained&&!compatible?'Modelo de PETR4 incompatível com este ativo.':
+  trained&&!compatible?'Pesos indisponíveis: ativo, timeframe ou parâmetros geométricos divergentes do treinamento.':
   compatible?'Probabilidade treinada de atingir o alvo antes do stop.':
   'Somente leitura geométrica: importe pesos treinados para probabilidade.';
  status('trendlineInterpretation',mode+

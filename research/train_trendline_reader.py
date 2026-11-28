@@ -166,6 +166,8 @@ def main():
     holdout=metrics(yo,score)
     trained={
       "schema":"TRENDLINE_LOGIT_V1",
+      "asset":"PETR4", "timeframe":"1d",
+      "detector_params":payload["options"],
       "model_type":"logistic_probability_classifier",
       "features":FEATURES,
       "mean":winner["mean"].tolist(),

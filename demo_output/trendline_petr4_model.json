@@ -79,5 +79,20 @@
     "auc": 0.5407463823305407
   },
   "provenance": "Trained model from Github Actions run 46177581188; exploratory only; not a positive trading recommendation.",
-  "warning": "AUC ~0.54 and Brier not better than constant baseline. Does not substantiate positive predictive alpha."
+  "warning": "AUC ~0.54 and Brier not better than constant baseline. Does not substantiate positive predictive alpha.",
+  "detector_params": {
+    "left": 3,
+    "right": 2,
+    "atrPeriod": 14,
+    "lookback": 200,
+    "maxPivots": 12,
+    "minSpan": 5,
+    "maxAge": 160,
+    "touchATR": 0.65,
+    "breakoutATR": 0.25,
+    "maxViolations": 1,
+    "horizon": 8,
+    "targetATR": 1.5,
+    "stopATR": 1
+  }
 }
