@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<meta name="theme-color" content="#07101e"/>
+<meta name="theme-color" content="#090717"/>
 <meta name="description" content="Elliott Lab: gráfico de cada ativo, backtests financeiros independentes e leitura de trendlines."/>
-<title>Elliott Lab · Gráficos, Estratégias e Backtest</title>
+<title>Elliott Lab // Cyber Algo Trading Studio</title>
 <link rel="stylesheet" href="/dashboard.css"/>
 </head>
 <body>
 <header class="masthead">
   <a class="brand" href="/" aria-label="Elliott Laboratory, início">
     <span class="brandmark">φ</span>
-    <span><strong>ELLIOTT LAB</strong><small>Markets · Backtest · Research</small></span>
+    <span><strong>ELLIOTT LAB</strong><small>ALGO FORGE // QUANT TERMINAL</small></span>
   </a>
   <div class="header-center"><span class="status-dot"></span><span>Laboratório de análise causal</span><span class="small-separator">/</span><span id="datasetTag">Carregando base</span></div>
   <div class="header-actions">
@@ -258,6 +258,58 @@
           <p id="strategySubtitle">Escolha o ativo, defina custos e execute uma estratégia de cada vez.</p></div>
         <span id="strategyPeriodBadge" class="strategy-pill">AGUARDANDO HISTÓRICO</span>
       </div>
+
+      <section id="algoStudio" class="algo-studio" aria-label="Editor de algoritmos ElliottScript">
+        <div class="algo-studio-header">
+          <div><span class="eyebrow">THE TRIBE / ALGORITHM FORGE / VERSION 01</span>
+            <h4>CODE YOUR EDGE<span class="algo-glitch">_</span></h4>
+            <p>Transforme qualquer preset em código editável. Sinais no fechamento · execução na próxima abertura.</p></div>
+          <span class="algo-live-tag"><span class="algo-pulse"></span> SANDBOX / SEM EXECUÇÃO REAL</span>
+        </div>
+        <div class="algo-studio-grid">
+          <div class="algo-editor-pane">
+            <div class="algo-toolbar">
+              <span class="algo-file-name"><span class="algo-tab-dot"></span> strategy.els</span>
+              <label class="sr-only" for="algoTemplate">Preset para converter em código</label>
+              <select id="algoTemplate" aria-label="Modelo ElliottScript">
+                <option value="macd">MACD 12/35/5</option><option value="sma20">SMA 20</option>
+                <option value="ema10_50">EMA 10/50</option><option value="atr_breakout">ATR Breakout</option>
+                <option value="donchian">Donchian</option><option value="rsi">RSI</option>
+                <option value="bollinger">Bollinger</option><option value="trendline">Trendlines</option>
+              </select>
+              <button type="button" id="algoLoadTemplate" class="btn btn-subtle">Carregar código</button>
+            </div>
+            <div class="algo-editor-field">
+              <div class="algo-line-rail" aria-hidden="true">01<br>02<br>03<br>04<br>05<br>06<br>07<br>08</div>
+              <textarea id="algoCode" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Código ElliottScript" rows="9" placeholder='strategy "Minha estratégia"&#10;warmup: 55&#10;entry: crossover(ema(close,9),ema(close,21))&#10;exit: crossunder(ema(close,9),ema(close,21))'></textarea>
+            </div>
+            <div class="algo-actions">
+              <button type="button" class="btn btn-subtle" id="algoValidate">Validar sintaxe</button>
+              <button type="button" class="btn btn-primary" id="algoRun">▶ Backtest do código</button>
+              <button type="button" class="btn btn-subtle" id="algoDownload">Exportar .els</button>
+            </div>
+            <p id="algoStatus" class="algo-editor-status" role="status" aria-live="polite">ElliottScript · carregando template...</p>
+            <details class="algo-docs"><summary>Referência da linguagem e segurança</summary>
+              <p>Declarações: <code>strategy "Nome"</code>, <code>warmup: 60</code>, <code>entry: condição</code>, <code>exit: condição</code>. Operadores: <code>and</code>, <code>or</code>, <code>not</code>, comparadores e aritmética.</p>
+              <p>Séries: <code>open</code>, <code>high</code>, <code>low</code>, <code>close</code>, <code>volume</code>, <code>peak</code>, <code>breakout_up</code>, <code>breakout_down</code>. Funções: <code>sma</code>, <code>ema</code>, <code>rsi</code>, <code>atr</code>, <code>stdev</code>, <code>highest</code>, <code>lowest</code>, <code>lag</code>, <code>crossover</code>, <code>crossunder</code>, <code>abs</code>.</p>
+              <p>Linguagem interpretada sem execução arbitrária de JS, chamadas de rede ou ordens reais. Apenas pesquisa D1 comprado/caixa, custos configuráveis.</p>
+            </details>
+          </div>
+          <div class="algo-hologram-pane">
+            <div class="algo-hologram-top"><span>RISK TERRAIN <b>3D</b></span><span id="algoTerrainLabel">SEM DADOS</span></div>
+            <div class="algo-scene">
+              <div class="algo-holo-cube" aria-hidden="true">
+                <div class="holo-face holo-front">φ</div><div class="holo-face holo-back">φ</div>
+                <div class="holo-face holo-right"></div><div class="holo-face holo-left"></div>
+                <div class="holo-face holo-top"></div><div class="holo-face holo-bottom"></div>
+              </div>
+              <canvas id="algoRiskTerrain" width="720" height="400" role="img" aria-label="Gráfico 3D do patrimônio e drawdown"></canvas>
+            </div>
+            <label class="algo-rotation">ROTACIONAR VISÃO <input id="algoPerspective" type="range" min="0" max="100" value="50" aria-label="Rotação do terreno 3D"/></label>
+            <p class="algo-holo-note">Eixo horizontal: sessões · altura: patrimônio normalizado · profundidade: drawdown. A geometria não altera o cálculo financeiro.</p>
+          </div>
+        </div>
+      </section>
       <div id="strategyWarning" class="strategy-warning" role="status">
         Histórico bruto (sem proventos); resultados são simulações, não lucro realizado.
       </div>
@@ -374,7 +426,7 @@
         <div class="annotation-table"><table><thead><tr><th>Onda</th><th>Grau</th><th>Instante do extremo</th><th>Preço</th><th>Estado</th><th></th></tr></thead><tbody id="annotationsTable"><tr><td colspan="6">Sem contagens.</td></tr></tbody></table></div>
       </article>
     </section>
-    <footer class="footer">ELLIOTT LAB · EXPERIMENTO CIENTÍFICO · As relações de resposta não demonstram influência causal e padrões Fibonacci não são leis financeiras. <span id="footerVersion">Dashboard v2.0 · backtest individual</span></footer>
+    <footer class="footer">ELLIOTT LAB · EXPERIMENTO CIENTÍFICO · As relações de resposta não demonstram influência causal e padrões Fibonacci não são leis financeiras. <span id="footerVersion">Dashboard v3.0 · Algo Trading Studio</span></footer>
   </main>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
