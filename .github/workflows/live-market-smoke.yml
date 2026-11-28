@@ -1,0 +1,66 @@
+name: Live production B3 and Forex API smoke
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/live-market-smoke.yml'
+      - 'api/**'
+      - 'lib/market-data.cjs'
+      - 'demo_output/asset-picker.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe-production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify public production chart API and listing
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json,time,urllib.error,urllib.request
+          base='https://elliot-waves-six.vercel.app'
+          paths=[
+            '/api/assets?market=b3&q=PETR',
+            '/api/candles?market=b3&symbol=PETR4&range=3mo',
+            '/api/candles?market=forex&symbol=EURUSD&range=3mo',
+            '/dashboard.html'
+          ]
+          def get(path):
+              req=urllib.request.Request(base+path,headers={
+                  'User-Agent':'Elliott-Lab-Live-QA/1.0',
+                  'Accept':'application/json,text/html'})
+              try:
+                  with urllib.request.urlopen(req,timeout=20) as response:
+                      body=response.read()
+                      return response.status,body.decode('utf-8','replace')
+              except urllib.error.HTTPError as e:
+                  return e.code,e.read().decode('utf-8','replace')
+          for path in paths:
+              last=None
+              for i in range(7):
+                  try:
+                      status,body=get(path)
+                      if status==200:break
+                      last=(status,body[:550])
+                  except Exception as e:
+                      last=type(e).__name__+' '+str(e)[:220]
+                  time.sleep(5)
+              else:raise AssertionError(f'Live endpoint unavailable {path}: {last}')
+              if path.endswith('.html'):
+                  assert 'assetMarket' in body
+                  print('OK LIVE dashboard asset combobox',len(body))
+                  continue
+              payload=json.loads(body)
+              if path.startswith('/api/assets'):
+                  got=[v['symbol'] for v in payload.get('symbols',[])]
+                  assert 'PETR4' in got, got
+                  print('OK LIVE B3 directory',got[:12])
+              else:
+                  assert len(payload.get('bars',[]))>=35, payload
+                  print('OK LIVE',payload['symbol'],len(payload['bars']),
+                    'candles, provider:',payload.get('provider'),
+                    'last:',payload.get('lastSession'))
+          PY
