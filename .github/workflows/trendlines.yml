@@ -1,0 +1,58 @@
+name: Causal Trendline Reader + ML
+on:
+  pull_request:
+    paths:
+      - 'demo_output/trendline*'
+      - 'demo_output/dashboard*'
+      - 'research/test_trendline_reader.mjs'
+      - 'research/export_trendline_events.mjs'
+      - 'research/train_trendline_reader.py'
+      - '.github/workflows/trendlines.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deterministic-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify JavaScript syntax and geometric causality
+        run: |
+          node --check demo_output/trendline-core.mjs
+          node --check research/export_trendline_events.mjs
+          node --test research/test_trendline_reader.mjs
+          node --test research/test_dashboard.mjs
+  real-data-ml:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install ML runtime
+        run: python -m pip install 'numpy>=1.26,<3' 'pandas>=2,<3'
+      - name: Syntax and import check
+        run: python -m py_compile research/train_trendline_reader.py
+      - name: PETR4 real OHLCV, causal event labeling, training and untouched holdout
+        shell: bash
+        run: |
+          set -o pipefail
+          PYTHONPATH=research python -u research/train_trendline_reader.py              --out research/trendline_runs | tee research/trendline_training.log
+          test -s research/trendline_runs/report.json
+          test -s research/trendline_runs/trendline_model.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Trendline-reader-PETR4-${{ github.run_id }}
+          path: |
+            research/trendline_runs/
+            research/trendline_training.log
+          retention-days: 30
+          if-no-files-found: warn
