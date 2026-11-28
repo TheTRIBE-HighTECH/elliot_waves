@@ -1,3 +1,4 @@
+import {initStrategyPanel,renderStrategyPanel} from './strategy-panel.mjs';
 import {initAssetPicker} from './asset-picker.mjs';
 import {initTrendlineUI,renderTrendlineUI} from './trendline-ui.mjs';
 import {PHI,FIB,parseCSV,normalizeBars,normalizeGraph,graphSeries,makeClock,
@@ -7,7 +8,7 @@ import {PHI,FIB,parseCSV,normalizeBars,normalizeGraph,graphSeries,makeClock,
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg';
 const state={bars:[],nodes:[],graph:null,clock:null,calendar:null,source:'demonstração sintética',
-  synthetic:true,asset:'BTCUSDT',predictions:null,report:null,
+  synthetic:true,asset:'BTCUSDT',market:'crypto',currency:'USD',predictions:null,report:null,
   annotations:[],start:0,end:0,graphVisible:[],neuralResults:null};
 const chartColor={calendar:'#36d8ca',information:'#f6bb62',speed:'#ac9df9',
   neutral:'#8499b0'};
@@ -182,7 +183,8 @@ async function loadDemo(){
     rows=makeSynthetic();state.source='série gerada localmente · sintética';
   }
   state.bars=normalizeBars(rows);state.nodes=[];state.graph=null;
-  state.asset='BTCUSDT';state.synthetic=true;state.predictions=null;
+  state.asset='BTCUSDT';state.market='crypto';state.currency='USD';
+  state.synthetic=true;state.predictions=null;
   state.report=null;state.annotations=[];state.neuralResults=null;
   setText('datasetTag','DEMONSTRAÇÃO SINTÉTICA');setText('modeBadge','SIMULAÇÃO · NÃO É PREVISÃO');
   $('clockSource').value='volume';refreshSources();renderAll();
@@ -459,10 +461,31 @@ function renderAnnotations(){
 function renderAll(){
   if(!state.bars.length)return;
   try{
-    recalc();showNotice();drawMarket();renderGraph();neuralData();renderReport();refreshSources();
-    renderAnnotations();
+    const mode=$('analysisMode')?.value||'strategy';
+    setAnalysisMode(mode);
+    if(mode==='strategy'){
+      renderStrategyPanel(state);
+      refreshSources();
+      return;
+    }
+    recalc();showNotice();drawMarket();refreshSources();
+    if(mode==='trendlines')return;
+    renderGraph();neuralData();renderReport();renderAnnotations();
     if(state.neuralResults){state.neuralResults=null;renderBacktest();}
   }catch(e){errorMessage(e);}
+}
+function setAnalysisMode(mode){
+  const requested=['strategy','trendlines','research'].includes(mode)?mode:'strategy';
+  document.body.dataset.analysis=requested;
+  const copy={
+    strategy:'Estratégias · resultados independentes',
+    trendlines:'Suporte, resistência e rompimentos confirmados',
+    research:'Relógios, grafo e inteligência neural'
+  };
+  setText('activeAnalysisLabel',copy[requested]);
+  const modeTip=$('modeBadge');
+  if(modeTip)modeTip.textContent=requested==='strategy'?'BACKTEST INDIVIDUAL':
+    requested==='trendlines'?'LEITURA GEOMÉTRICA':'PESQUISA AVANÇADA';
 }
 function refreshGraph(){if(!state.bars.length)return;try{recalc();drawMarket();renderGraph();neuralData();}catch(e){errorMessage(e);}}
 function setupAnnotations(){
@@ -528,6 +551,10 @@ async function importCSV(kind,file){
       const bars=normalizeBars(rows);
       state.bars=bars;state.synthetic=false;state.source=file.name;
       state.asset=(file.name.split(/[_\-.]/)[0]||'BTCUSDT').toUpperCase();
+      state.market=/^[A-Z]{4}[0-9]{1,2}[A-Z]?$/.test(state.asset)?'b3':
+        (/^[A-Z]{6}$/.test(state.asset)?'forex':'unknown');
+      state.currency=state.market==='b3'?'BRL':
+        (state.market==='forex'?state.asset.slice(3):'USD');
       state.annotations=[];state.nodes=[];state.predictions=null;state.report=null;
       state.neuralResults=null;
       $('clockSource').value='volume';
@@ -563,10 +590,16 @@ function schemaExample(){
 }
 function setup(){
   initTrendlineUI({onChange:renderAll});
+  initStrategyPanel({getContext:()=>state});
+  $('analysisMode').addEventListener('change',()=>{
+    document.getElementById('helpDialog').hidden=true;
+    renderAll();
+  });
   const assetPicker=initAssetPicker({
     onLoaded:(data)=>{
       const bars=normalizeBars(data.bars);
       state.bars=bars;state.asset=data.symbol;state.synthetic=false;
+      state.market=data.market;state.currency=data.currency|| (data.market==='b3'?'BRL':data.symbol.slice(3));
       state.source=data.symbol+' · '+data.market.toUpperCase()+
         ' · '+data.provider+' · até '+data.lastSession+
         ' · OHLCV histórico, sem ajuste de proventos';
@@ -582,7 +615,13 @@ function setup(){
         behavior:'auto',block:'start'
       });
     },
-    onError:(err)=>errorMessage(err)
+    onError:(err)=>{
+      errorMessage(err);
+      const qs=new URLSearchParams(window.location.search);
+      if((qs.get('asset')||'').toUpperCase()==='PETR4'&&
+         (qs.get('market')||'b3')==='b3'&&!state.bars.length)
+        loadArchivedPETR4();
+    }
   });
   loadSettings();
   for(const id of sliders)formatDisplay(id);
@@ -608,25 +647,26 @@ function setup(){
   $('graphFile').addEventListener('change',e=>importCSV('graph',e.target.files[0]));
   $('predictionsFile').addEventListener('change',e=>importCSV('predictions',e.target.files[0]));
   $('reportFile').addEventListener('change',e=>importReport(e.target.files[0]));
-  $('loadPetr4Real').addEventListener('click',async()=>{
+  async function loadArchivedPETR4(){
     try{
-      const response=await fetch('/petr4_unadjusted_2023_2026.csv',{cache:'no-store'});
-      if(!response.ok)throw Error('Não consegui carregar o histórico PETR4 embarcado');
-      const bars=normalizeBars(parseCSV(await response.text()));
+      const r=await fetch('/petr4_unadjusted_2023_2026.csv',{cache:'no-store'});
+      if(!r.ok)throw Error('Sem histórico local PETR4');
+      const bars=normalizeBars(parseCSV(await r.text()));
       state.bars=bars;state.synthetic=false;
-      state.asset='PETR4';state.source='PETR4 B3 · histórico arquivado (jul/2023–nov/2026), não atualizado';
+      state.asset='PETR4';state.market='b3';state.currency='BRL';
+      state.source='PETR4 · amostra histórica arquivada até 17/11/2026 (use Carregar ativo para atualizar)';
       state.nodes=[];state.graph=null;state.predictions=null;state.report=null;
       state.annotations=[];state.neuralResults=null;
       assetPicker.setCurrent('b3','PETR4');
-      $('clockSource').value='volume';refreshSources();renderAll();
-      notify(bars.length+' pregões reais de PETR4 carregados. O modelo de trendlines é apenas experimental.');
-      // The previous entry URL left the trendline reader below the fold.
-      // Bring the actual overlays into view after real PETR4 candles render.
-      document.getElementById('sec-trendlines')?.scrollIntoView({
-        behavior:'auto',block:'start'
-      });
-    }catch(err){errorMessage(err);}
-  });
+      $('clockSource').value='volume';
+      renderAll();
+      const status=$('assetStatus');
+      if(status)status.textContent='PETR4 · histórico local arquivado até 17/11/2026. Clique em Carregar ativo para buscar novos candles.';
+    }catch(e){
+      errorMessage(e);
+      loadDemo();
+    }
+  }
   $('loadDemo').addEventListener('click',loadDemo);
   $('runBacktest').addEventListener('click',startBacktest);
   $('downloadExampleSchema').addEventListener('click',schemaExample);
@@ -655,11 +695,11 @@ function setup(){
   }).catch(()=>{});
   const query=new URLSearchParams(window.location.search);
   const selected=String(query.get('asset')||'').toUpperCase();
-  if(selected==='PETR4'&&query.get('market')!=='forex'){
-    $('loadPetr4Real').click(); // stable packaged offline PETR4 sample
-  }else if(selected&&((query.get('market')==='forex')||
+  if(selected&&((query.get('market')==='forex')||
     /^[A-Z]{4}[0-9]{1,2}[A-Z]?$/.test(selected))){
-    $('assetLoad').click(); // discover and load any supported market instrument
-  }else loadDemo();
+    // Historical provider data; on a local static server PETR4 can fall
+    // back to packaged archive instead of an empty dashboard.
+    $('assetLoad').click();
+  }else loadArchivedPETR4();
 }
 setup();
