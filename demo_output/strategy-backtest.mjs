@@ -36,6 +36,10 @@ function validate(bars){
    invalid('OHLCV inválido ou sem abertura no candle '+i+'.');
   if(i>0&&bars[i-1].t>=b.t)invalid('Os candles precisam de datas crescentes sem duplicatas.');
  }
+ const gaps=bars.slice(1).map((b,i)=>b.t-bars[i].t).sort((a,b)=>a-b);
+ const median=gaps[Math.floor(gaps.length/2)];
+ if(median<20*3600000||median>4*86400000)
+  invalid('O backtest exige candles diários D1. Dados horários ou semanais requerem outro simulador.');
 }
 function ema(data,n){
  const a=2/(n+1),out=Array(data.length).fill(NaN);
