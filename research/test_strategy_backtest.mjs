@@ -136,3 +136,11 @@ test('Dashboard isolates modes, offers financial help and removes duplicate PETR
  assert.match(css,/data-analysis="strategy"/);
  assert.match(css,/data-analysis="trendlines"/);
 });
+
+test('Financial simulator refuses hourly imported candles',()=>{
+ const hourly=normalizeBars(Array.from({length:120},(_,i)=>{
+  const p=100+i*.1;return {timestamp:new Date(Date.UTC(2025,0,1)+i*3600000).toISOString(),
+   open:p-.1,high:p+1,low:p-1,close:p,volume:1000};
+ }));
+ assert.throws(()=>backtestStrategy(hourly,'sma20'),/diários D1/);
+});
